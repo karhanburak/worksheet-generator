@@ -21,6 +21,10 @@ import {
   Sparkles,
   Key,
 } from 'lucide-react';
+import jsPDF from 'jspdf';
+import htmlToDocx from 'html-to-docx';
+import { saveAs } from 'file-saver';
+
 
 const initialState = {
   worksheet: '',
@@ -62,6 +66,29 @@ export function WorksheetGenerator() {
     }
   }, [state, toast]);
 
+  const handleExportPDF = () => {
+    if (!state?.worksheet) return;
+    const doc = new jsPDF();
+    doc.html(state.worksheet, {
+      callback: function (doc) {
+        doc.save('worksheet.pdf');
+      },
+      x: 10,
+      y: 10,
+      width: 180,
+      windowWidth: 800
+    });
+  };
+
+  const handleExportDOCX = async () => {
+    if (!state?.worksheet) return;
+    const fileBuffer = await htmlToDocx(state.worksheet, undefined, {
+      font: 'Calibri',
+      fontSize: 22,
+    });
+    saveAs(fileBuffer as Blob, 'worksheet.docx');
+  };
+
   const editorToolbar = (
     <div className="flex items-center gap-1 rounded-t-md border border-b-0 bg-muted p-2">
       <Button variant="ghost" size="icon" className="h-8 w-8"><Bold className="h-4 w-4" /></Button>
@@ -71,8 +98,8 @@ export function WorksheetGenerator() {
       <Button variant="ghost" size="icon" className="h-8 w-8"><ListOrdered className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8"><ImageIcon className="h-4 w-4" /></Button>
       <div className="ml-auto flex items-center gap-2">
-        <Button variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
-        <Button variant="outline" size="sm"><FileDown className="mr-2 h-4 w-4" /> Export DOCX</Button>
+        <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!state?.worksheet}><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
+        <Button variant="outline" size="sm" onClick={handleExportDOCX} disabled={!state?.worksheet}><FileDown className="mr-2 h-4 w-4" /> Export DOCX</Button>
       </div>
     </div>
   );
