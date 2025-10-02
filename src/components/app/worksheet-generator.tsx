@@ -1,8 +1,8 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useEffect } from 'react';
+import { useFormStatus } from 'react-dom';
 import { generateWorksheetAction } from '@/app/actions';
-import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -49,7 +49,7 @@ function SubmitButton() {
 }
 
 export function WorksheetGenerator() {
-  const [state, formAction] = useFormState(generateWorksheetAction, initialState);
+  const [state, formAction] = useActionState(generateWorksheetAction, initialState);
   const { toast } = useToast();
 
   useEffect(() => {
