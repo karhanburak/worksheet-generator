@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Enforces read and write access to user profiles only to the authenticated user.
+     * @path /users/{userId}
+     * @allow (create) - If the user is creating their own profile (auth.uid == userId).
+     * @allow (get, update, delete) - If the user is the owner of the profile (auth.uid == userId) and the document exists.
+     * @deny (create) - If the user tries to create a profile with a different userId than their auth.uid.
+     * @deny (get, update, delete) - If the user tries to access another user's profile (auth.uid != userId) or the document doesn't exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+      allow delete: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+    }
+
+    /**
+     * @description Enforces read and write access to user worksheets only to the authenticated user.
+     * @path /users/{userId}/worksheets/{worksheetId}
+     * @allow (create) - If the user is creating a worksheet under their own user ID (auth.uid == userId).
+     * @allow (get, list, update, delete) - If the user is the owner of the worksheet (auth.uid == userId) and the document exists.
+     * @deny (create) - If the user tries to create a worksheet under a different user ID than their auth.uid.
+     * @deny (get, list, update, delete) - If the user tries to access another user's worksheet (auth.uid != userId) or the document doesn't exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/worksheets/{worksheetId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+      allow delete: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+    }
+
+    /**
+     * @description Enforces read and write access to user prompts only to the authenticated user.
+     * @path /users/{userId}/prompts/{promptId}
+     * @allow (create) - If the user is creating a prompt under their own user ID (auth.uid == userId).
+     * @allow (get, list, update, delete) - If the user is the owner of the prompt (auth.uid == userId) and the document exists.
+     * @deny (create) - If the user tries to create a prompt under a different user ID than their auth.uid.
+     * @deny (get, list, update, delete) - If the user tries to access another user's prompt (auth.uid != userId) or the document doesn't exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/prompts/{promptId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+      allow delete: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+    }
+
+    /**
+     * @description Allows public read access to subscription plans. Write access is denied to users.
+     * @path /subscriptionPlans/{subscriptionPlanId}
+     * @allow (get, list) - If true (publicly readable).
+     * @deny (create, update, delete) - Always deny these operations to regular users.
+     * @principle Allows public read access while restricting write access.
+     */
+    match /subscriptionPlans/{subscriptionPlanId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Enforces read and write access to user subscriptions only to the authenticated user.
+     * @path /users/{userId}/subscriptions/{userSubscriptionId}
+     * @allow (create) - If the user is creating a subscription under their own user ID (auth.uid == userId).
+     * @allow (get, list, update, delete) - If the user is the owner of the subscription (auth.uid == userId) and the document exists.
+     * @deny (create) - If the user tries to create a subscription under a different user ID than their auth.uid.
+     * @deny (get, list, update, delete) - If the user tries to access another user's subscription (auth.uid != userId) or the document doesn't exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/subscriptions/{userSubscriptionId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+      allow delete: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+    }
+
+    /**
+     * @description Enforces read and write access to user credit top-ups only to the authenticated user.
+     * @path /users/{userId}/creditTopUps/{creditTopUpId}
+     * @allow (create) - If the user is creating a credit top-up under their own user ID (auth.uid == userId).
+     * @allow (get, list, update, delete) - If the user is the owner of the credit top-up (auth.uid == userId) and the document exists.
+     * @deny (create) - If the user tries to create a credit top-up under a different user ID than their auth.uid.
+     * @deny (get, list, update, delete) - If the user tries to access another user's credit top-up (auth.uid != userId) or the document doesn't exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/creditTopUps/{creditTopUpId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow list: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+      allow delete: if request.auth != null && request.auth.uid == userId && exists(resource.data);
+    }
+  }
+}

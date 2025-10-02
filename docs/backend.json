@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the WorksheetAI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User's phone number."
+        },
+        "accountType": {
+          "type": "string",
+          "description": "Type of user account (e.g., Free Tier, Premium Tier)."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "phoneNumber",
+        "accountType"
+      ]
+    },
+    "Worksheet": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Worksheet",
+      "type": "object",
+      "description": "Represents a generated worksheet.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Worksheet entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Worksheet)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the worksheet."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the worksheet."
+        },
+        "exportFormat": {
+          "type": "string",
+          "description": "Export format of the worksheet (e.g., PDF, DOCX)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "content",
+        "exportFormat"
+      ]
+    },
+    "Prompt": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Prompt",
+      "type": "object",
+      "description": "Represents a user-generated prompt.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Prompt entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Prompt)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the prompt."
+        },
+        "text": {
+          "type": "string",
+          "description": "The prompt text."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "text"
+      ]
+    },
+    "SubscriptionPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SubscriptionPlan",
+      "type": "object",
+      "description": "Represents a subscription plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SubscriptionPlan entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the subscription plan (e.g., Weekly, Monthly)."
+        },
+        "credits": {
+          "type": "number",
+          "description": "Number of credits included in the plan."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the subscription plan."
+        },
+        "billingCycle": {
+          "type": "string",
+          "description": "Billing cycle (e.g. weekly, monthly)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "credits",
+        "price",
+        "billingCycle"
+      ]
+    },
+    "UserSubscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserSubscription",
+      "type": "object",
+      "description": "Represents a user's subscription to a plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserSubscription entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N UserSubscription)"
+        },
+        "subscriptionPlanId": {
+          "type": "string",
+          "description": "Reference to SubscriptionPlan. (Relationship: SubscriptionPlan 1:N UserSubscription)"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Start date of the subscription.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "End date of the subscription.",
+          "format": "date-time"
+        },
+        "remainingCredits": {
+          "type": "number",
+          "description": "Number of credits remaining for the user."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "subscriptionPlanId",
+        "startDate",
+        "endDate",
+        "remainingCredits"
+      ]
+    },
+    "CreditTopUp": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CreditTopUp",
+      "type": "object",
+      "description": "Represents a purchase of extra credits by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CreditTopUp entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N CreditTopUp)"
+        },
+        "credits": {
+          "type": "number",
+          "description": "Number of credits purchased."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount paid for the credit top-up."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "Date of the credit top-up transaction.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "credits",
+        "amount",
+        "transactionDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership ensures only the user can access their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/worksheets/{worksheetId}",
+        "definition": {
+          "entityName": "Worksheet",
+          "schema": {
+            "$ref": "#/backend/entities/Worksheet"
+          },
+          "description": "Stores worksheets created by a specific user. Path-based ownership enforces that only the user can access their own worksheets.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "worksheetId",
+              "description": "The unique identifier for the worksheet."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/prompts/{promptId}",
+        "definition": {
+          "entityName": "Prompt",
+          "schema": {
+            "$ref": "#/backend/entities/Prompt"
+          },
+          "description": "Stores prompts created by a specific user. Path-based ownership enforces that only the user can access their own prompts.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "promptId",
+              "description": "The unique identifier for the prompt."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/subscriptionPlans/{subscriptionPlanId}",
+        "definition": {
+          "entityName": "SubscriptionPlan",
+          "schema": {
+            "$ref": "#/backend/entities/SubscriptionPlan"
+          },
+          "description": "Stores subscription plans available to users.  No specific authorization fields are required at this level since the application manages the plans, not the users directly.",
+          "params": [
+            {
+              "name": "subscriptionPlanId",
+              "description": "The unique identifier for the subscription plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/subscriptions/{userSubscriptionId}",
+        "definition": {
+          "entityName": "UserSubscription",
+          "schema": {
+            "$ref": "#/backend/entities/UserSubscription"
+          },
+          "description": "Stores user subscriptions. Path-based ownership ensures only the user can access their own subscription information.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "userSubscriptionId",
+              "description": "The unique identifier for the user subscription."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/creditTopUps/{creditTopUpId}",
+        "definition": {
+          "entityName": "CreditTopUp",
+          "schema": {
+            "$ref": "#/backend/entities/CreditTopUp"
+          },
+          "description": "Stores credit top-up transactions for a specific user. Path-based ownership ensures that only the user can access their own credit top-up history.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "creditTopUpId",
+              "description": "The unique identifier for the credit top-up transaction."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. It leverages denormalization to avoid hierarchical authorization dependencies and supports efficient list operations.\n\nUsers are stored in a top-level `users` collection, while user-owned data (worksheets, prompts, subscriptions, and credit top-ups) are stored in subcollections under each user's document. This path-based ownership simplifies security rules and makes them easily auditable.\n\nSubscription plans are stored in a root-level `subscriptionPlans` collection. Since all documents in a collection need to share the same security requirements, this collection is kept separate from user data.\n\nThis design avoids the use of `get()` calls in security rules by denormalizing relevant data (e.g., user roles or membership information) directly into the documents where it's needed. This ensures that authorization checks are atomic and efficient.\n\nQAPs are supported through structural segregation. Each top-level collection and subcollection has a well-defined security posture, enabling secure list operations based on ownership or membership."
+  }
+}
