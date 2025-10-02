@@ -47,7 +47,7 @@ export function AppHeader() {
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem>Settings</DropdownMenuItem>
-          <DropdownMenuItem asChild>
+          <DropdownMenuItem>
             <Link href="/billing">Billing</Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
