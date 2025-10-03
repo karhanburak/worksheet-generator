@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { generateWorksheetAction } from '@/app/actions';
+import { exportToDocx } from '@/app/export-actions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -22,7 +23,6 @@ import {
   Key,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
-import htmlToDocx from 'html-to-docx';
 import { saveAs } from 'file-saver';
 
 
@@ -82,11 +82,20 @@ export function WorksheetGenerator() {
 
   const handleExportDOCX = async () => {
     if (!state?.worksheet) return;
-    const fileBuffer = await htmlToDocx(state.worksheet, undefined, {
-      font: 'Calibri',
-      fontSize: 22,
-    });
-    saveAs(fileBuffer as Blob, 'worksheet.docx');
+    try {
+      const fileBuffer = await exportToDocx(state.worksheet);
+      const blob = new Blob([fileBuffer], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+      saveAs(blob, 'worksheet.docx');
+    } catch (error) {
+      console.error('Failed to export DOCX:', error);
+      toast({
+        title: 'Export Failed',
+        description: 'Could not generate DOCX file.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const editorToolbar = (

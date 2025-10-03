@@ -1,4 +1,10 @@
-import { WorksheetGenerator } from '@/components/app/worksheet-generator';
+'use client';
+import dynamic from 'next/dynamic';
+
+const WorksheetGenerator = dynamic(
+  () => import('@/components/app/worksheet-generator').then(mod => mod.WorksheetGenerator),
+  { ssr: false }
+);
 
 export default function GeneratePage() {
   return (
