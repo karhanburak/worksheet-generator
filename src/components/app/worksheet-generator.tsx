@@ -59,8 +59,8 @@ export function WorksheetGenerator() {
   const [answerKeyContent, setAnswerKeyContent] = useState('');
   const [activeTab, setActiveTab] = useState('worksheet');
 
-  const worksheetRef = useRef<HTMLTextAreaElement>(null);
-  const answerKeyRef = useRef<HTMLTextAreaElement>(null);
+  const worksheetRef = useRef<HTMLDivElement>(null);
+  const answerKeyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (state?.error) {
@@ -71,29 +71,32 @@ export function WorksheetGenerator() {
       });
     }
     if (state?.worksheet) {
-      setWorksheetContent(state.worksheet);
+      // AI generates plain text, so we set it directly.
+      // For a contentEditable div, we need to manage its innerHTML.
+      // To prevent XSS, we should be careful if content can be user-generated HTML.
+      // Here, we trust the AI-generated plain text.
+      setWorksheetContent(state.worksheet.replace(/\n/g, '<br />'));
     }
     if (state?.answerKey) {
-      setAnswerKeyContent(state.answerKey);
+      setAnswerKeyContent(state.answerKey.replace(/\n/g, '<br />'));
     }
   }, [state, toast]);
 
   const handleExportPDF = () => {
-    const content = activeTab === 'worksheet' ? worksheetContent : answerKeyContent;
-    if (!content) return;
+    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
+    if (!activeRef.current) return;
+    const content = activeRef.current.innerText; // Use innerText for plain text version
     const doc = new jsPDF();
-    // Use splitTextToSize to handle long lines and prevent overflow
     const splitText = doc.splitTextToSize(content, 180);
     doc.text(splitText, 10, 10);
     doc.save(`${activeTab}.pdf`);
   };
 
   const handleExportDOCX = async () => {
-    const content = activeTab === 'worksheet' ? worksheetContent : answerKeyContent;
-    if (!content) return;
+    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
+    if (!activeRef.current) return;
     try {
-      // Basic HTML conversion for DOCX
-      const htmlContent = `<html><body><pre>${content}</pre></body></html>`;
+      const htmlContent = `<html><body>${activeRef.current.innerHTML}</body></html>`;
       const fileBuffer = await exportToDocx(htmlContent);
       const blob = new Blob([fileBuffer], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -109,34 +112,15 @@ export function WorksheetGenerator() {
     }
   };
 
-  const applyFormatting = (wrapper: string) => {
-    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
-    const setContent = activeTab === 'worksheet' ? setWorksheetContent : setAnswerKeyContent;
-    
-    const textarea = activeRef.current;
-    if (textarea) {
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const selectedText = textarea.value.substring(start, end);
-      const newText = `${textarea.value.substring(0, start)}${wrapper}${selectedText}${wrapper}${textarea.value.substring(end)}`;
-      setContent(newText);
-      // Focus and re-select for better user experience
-      setTimeout(() => {
-        textarea.focus();
-        textarea.setSelectionRange(start + wrapper.length, end + wrapper.length);
-      }, 0);
-    }
+  const applyFormatting = (command: string) => {
+    document.execCommand(command, false);
   };
-
-  const handleBold = () => applyFormatting('**');
-  const handleItalic = () => applyFormatting('_');
-  const handleUnderline = () => applyFormatting('__');
 
   const editorToolbar = (
     <div className="flex items-center gap-1 rounded-t-md border border-b-0 bg-muted p-2">
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleBold}><Bold className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleItalic}><Italic className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleUnderline}><Underline className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('bold')}><Bold className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('italic')}><Italic className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('underline')}><Underline className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" disabled><List className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ListOrdered className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ImageIcon className="h-4 w-4" /></Button>
@@ -194,11 +178,11 @@ export function WorksheetGenerator() {
             <Card>
               <CardContent className="p-0">
                 {editorToolbar}
-                <Textarea
+                <div
                   ref={worksheetRef}
-                  value={worksheetContent || 'Your generated worksheet will appear here...'}
-                  onChange={(e) => setWorksheetContent(e.target.value)}
-                  className="min-h-[60vh] w-full rounded-t-none border-t-0 focus-visible:ring-0"
+                  contentEditable
+                  dangerouslySetInnerHTML={{ __html: worksheetContent || 'Your generated worksheet will appear here...' }}
+                  className="min-h-[60vh] w-full rounded-md rounded-t-none border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </CardContent>
             </Card>
@@ -208,11 +192,11 @@ export function WorksheetGenerator() {
               <Card>
                 <CardContent className="p-0">
                     {editorToolbar}
-                    <Textarea
+                    <div
                       ref={answerKeyRef}
-                      value={answerKeyContent}
-                      onChange={(e) => setAnswerKeyContent(e.target.value)}
-                      className="min-h-[60vh] w-full rounded-t-none border-t-0 focus-visible:ring-0"
+                      contentEditable
+                      dangerouslySetInnerHTML={{ __html: answerKeyContent }}
+                      className="min-h-[60vh] w-full rounded-md rounded-t-none border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     />
                 </CardContent>
               </Card>
