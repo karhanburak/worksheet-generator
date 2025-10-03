@@ -21,6 +21,7 @@ import {
   Loader2,
   Sparkles,
   Key,
+  Palette,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { saveAs } from 'file-saver';
@@ -71,10 +72,6 @@ export function WorksheetGenerator() {
       });
     }
     if (state?.worksheet) {
-      // AI generates plain text, so we set it directly.
-      // For a contentEditable div, we need to manage its innerHTML.
-      // To prevent XSS, we should be careful if content can be user-generated HTML.
-      // Here, we trust the AI-generated plain text.
       setWorksheetContent(state.worksheet.replace(/\n/g, '<br />'));
     }
     if (state?.answerKey) {
@@ -85,7 +82,7 @@ export function WorksheetGenerator() {
   const handleExportPDF = () => {
     const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
     if (!activeRef.current) return;
-    const content = activeRef.current.innerText; // Use innerText for plain text version
+    const content = activeRef.current.innerText;
     const doc = new jsPDF();
     const splitText = doc.splitTextToSize(content, 180);
     doc.text(splitText, 10, 10);
@@ -115,6 +112,10 @@ export function WorksheetGenerator() {
   const applyFormatting = (command: string) => {
     document.execCommand(command, false);
   };
+  
+  const applyTextColor = (color: string) => {
+    document.execCommand('foreColor', false, color);
+  };
 
   const editorToolbar = (
     <div className="flex items-center gap-1 rounded-t-md border border-b-0 bg-muted p-2">
@@ -123,6 +124,17 @@ export function WorksheetGenerator() {
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('underline')}><Underline className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('insertUnorderedList')}><List className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('insertOrderedList')}><ListOrdered className="h-4 w-4" /></Button>
+      <div className="relative h-8 w-8 flex items-center justify-center">
+        <label htmlFor="color-picker" className="cursor-pointer">
+          <Palette className="h-4 w-4" />
+        </label>
+        <input 
+          id="color-picker"
+          type="color"
+          className="absolute opacity-0 w-full h-full cursor-pointer"
+          onChange={(e) => applyTextColor(e.target.value)}
+        />
+      </div>
       <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ImageIcon className="h-4 w-4" /></Button>
       <div className="ml-auto flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!worksheetContent}><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
