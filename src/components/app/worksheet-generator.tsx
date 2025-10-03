@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState, useRef, type RefObject } from 'react';
 import { useFormStatus } from 'react-dom';
 import { generateWorksheetAction } from '@/app/actions';
 import { exportToDocx } from '@/app/export-actions';
@@ -25,10 +25,9 @@ import {
 import jsPDF from 'jspdf';
 import { saveAs } from 'file-saver';
 
-
 const initialState = {
-  worksheet: '',
-  answerKey: '',
+  worksheet: undefined,
+  answerKey: undefined,
   errors: null,
   error: null,
 };
@@ -56,6 +55,13 @@ export function WorksheetGenerator() {
   const [state, formAction] = useActionState(generateWorksheetAction, initialState);
   const { toast } = useToast();
 
+  const [worksheetContent, setWorksheetContent] = useState('');
+  const [answerKeyContent, setAnswerKeyContent] = useState('');
+  const [activeTab, setActiveTab] = useState('worksheet');
+
+  const worksheetRef = useRef<HTMLTextAreaElement>(null);
+  const answerKeyRef = useRef<HTMLTextAreaElement>(null);
+
   useEffect(() => {
     if (state?.error) {
       toast({
@@ -64,30 +70,35 @@ export function WorksheetGenerator() {
         variant: 'destructive',
       });
     }
+    if (state?.worksheet) {
+      setWorksheetContent(state.worksheet);
+    }
+    if (state?.answerKey) {
+      setAnswerKeyContent(state.answerKey);
+    }
   }, [state, toast]);
 
   const handleExportPDF = () => {
-    if (!state?.worksheet) return;
+    const content = activeTab === 'worksheet' ? worksheetContent : answerKeyContent;
+    if (!content) return;
     const doc = new jsPDF();
-    doc.html(state.worksheet, {
-      callback: function (doc) {
-        doc.save('worksheet.pdf');
-      },
-      x: 10,
-      y: 10,
-      width: 180,
-      windowWidth: 800
-    });
+    // Use splitTextToSize to handle long lines and prevent overflow
+    const splitText = doc.splitTextToSize(content, 180);
+    doc.text(splitText, 10, 10);
+    doc.save(`${activeTab}.pdf`);
   };
 
   const handleExportDOCX = async () => {
-    if (!state?.worksheet) return;
+    const content = activeTab === 'worksheet' ? worksheetContent : answerKeyContent;
+    if (!content) return;
     try {
-      const fileBuffer = await exportToDocx(state.worksheet);
+      // Basic HTML conversion for DOCX
+      const htmlContent = `<html><body><pre>${content}</pre></body></html>`;
+      const fileBuffer = await exportToDocx(htmlContent);
       const blob = new Blob([fileBuffer], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       });
-      saveAs(blob, 'worksheet.docx');
+      saveAs(blob, `${activeTab}.docx`);
     } catch (error) {
       console.error('Failed to export DOCX:', error);
       toast({
@@ -98,17 +109,40 @@ export function WorksheetGenerator() {
     }
   };
 
+  const applyFormatting = (wrapper: string) => {
+    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
+    const setContent = activeTab === 'worksheet' ? setWorksheetContent : setAnswerKeyContent;
+    
+    const textarea = activeRef.current;
+    if (textarea) {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const selectedText = textarea.value.substring(start, end);
+      const newText = `${textarea.value.substring(0, start)}${wrapper}${selectedText}${wrapper}${textarea.value.substring(end)}`;
+      setContent(newText);
+      // Focus and re-select for better user experience
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(start + wrapper.length, end + wrapper.length);
+      }, 0);
+    }
+  };
+
+  const handleBold = () => applyFormatting('**');
+  const handleItalic = () => applyFormatting('_');
+  const handleUnderline = () => applyFormatting('__');
+
   const editorToolbar = (
     <div className="flex items-center gap-1 rounded-t-md border border-b-0 bg-muted p-2">
-      <Button variant="ghost" size="icon" className="h-8 w-8"><Bold className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8"><Italic className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8"><Underline className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8"><List className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8"><ListOrdered className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8"><ImageIcon className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleBold}><Bold className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleItalic}><Italic className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleUnderline}><Underline className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" disabled><List className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ListOrdered className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ImageIcon className="h-4 w-4" /></Button>
       <div className="ml-auto flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!state?.worksheet}><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
-        <Button variant="outline" size="sm" onClick={handleExportDOCX} disabled={!state?.worksheet}><FileDown className="mr-2 h-4 w-4" /> Export DOCX</Button>
+        <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!worksheetContent}><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
+        <Button variant="outline" size="sm" onClick={handleExportDOCX} disabled={!worksheetContent}><FileDown className="mr-2 h-4 w-4" /> Export DOCX</Button>
       </div>
     </div>
   );
@@ -130,7 +164,7 @@ export function WorksheetGenerator() {
                 <Textarea
                   id="prompt"
                   name="prompt"
-                  placeholder="e.g., Past simple exercises about daily routines"
+                  placeholder="e.g., A plain text grammar worksheet about past simple tense."
                   className="min-h-[120px]"
                   required
                 />
@@ -144,13 +178,13 @@ export function WorksheetGenerator() {
         </Card>
       </div>
       <div className="lg:col-span-2">
-        <Tabs defaultValue="worksheet">
+        <Tabs defaultValue="worksheet" value={activeTab} onValueChange={setActiveTab}>
           <div className="flex items-center justify-between">
             <TabsList>
               <TabsTrigger value="worksheet"><Sparkles className="mr-2 h-4 w-4" /> Worksheet</TabsTrigger>
               {state?.answerKey && <TabsTrigger value="answer-key"><Key className="mr-2 h-4 w-4"/> Answer Key</TabsTrigger>}
             </TabsList>
-            {state?.worksheet && (
+            {worksheetContent && (
                 <div className="flex items-center gap-2">
                     <Button variant="outline">Save</Button>
                 </div>
@@ -161,8 +195,9 @@ export function WorksheetGenerator() {
               <CardContent className="p-0">
                 {editorToolbar}
                 <Textarea
-                  value={state?.worksheet || 'Your generated worksheet will appear here...'}
-                  readOnly
+                  ref={worksheetRef}
+                  value={worksheetContent || 'Your generated worksheet will appear here...'}
+                  onChange={(e) => setWorksheetContent(e.target.value)}
                   className="min-h-[60vh] w-full rounded-t-none border-t-0 focus-visible:ring-0"
                 />
               </CardContent>
@@ -174,8 +209,9 @@ export function WorksheetGenerator() {
                 <CardContent className="p-0">
                     {editorToolbar}
                     <Textarea
-                      value={state?.answerKey}
-                      readOnly
+                      ref={answerKeyRef}
+                      value={answerKeyContent}
+                      onChange={(e) => setAnswerKeyContent(e.target.value)}
                       className="min-h-[60vh] w-full rounded-t-none border-t-0 focus-visible:ring-0"
                     />
                 </CardContent>
