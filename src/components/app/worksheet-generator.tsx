@@ -121,8 +121,8 @@ export function WorksheetGenerator() {
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('bold')}><Bold className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('italic')}><Italic className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('underline')}><Underline className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8" disabled><List className="h-4 w-4" /></Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ListOrdered className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('insertUnorderedList')}><List className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('insertOrderedList')}><ListOrdered className="h-4 w-4" /></Button>
       <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ImageIcon className="h-4 w-4" /></Button>
       <div className="ml-auto flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!worksheetContent}><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
