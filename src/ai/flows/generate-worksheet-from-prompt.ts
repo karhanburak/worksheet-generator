@@ -30,7 +30,7 @@ const generateWorksheetPrompt = ai.definePrompt({
   name: 'generateWorksheetPrompt',
   input: {schema: GenerateWorksheetFromPromptInputSchema},
   output: {schema: GenerateWorksheetFromPromptOutputSchema},
-  prompt: `You are an expert ESL worksheet generator. Generate a well-formatted and structured ESL worksheet based on the following prompt:\n\nPrompt: {{{prompt}}}\n\nThe worksheet should include a variety of exercises relevant to the prompt, such as grammar exercises, vocabulary exercises, and reading comprehension exercises. If the prompt suggests it, include an answer key at the end.
+  prompt: `You are an expert ESL worksheet generator. Generate a well-formatted and structured ESL worksheet in plain text based on the following prompt:\n\nPrompt: {{{prompt}}}\n\nThe worksheet should include a variety of exercises relevant to the prompt, such as grammar exercises, vocabulary exercises, and reading comprehension exercises. If the prompt suggests it, include an answer key at the end.
 `,
 });
 
