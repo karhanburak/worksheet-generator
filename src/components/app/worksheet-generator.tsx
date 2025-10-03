@@ -62,6 +62,7 @@ export function WorksheetGenerator() {
 
   const worksheetRef = useRef<HTMLDivElement>(null);
   const answerKeyRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state?.error) {
@@ -117,6 +118,20 @@ export function WorksheetGenerator() {
     document.execCommand('foreColor', false, color);
   };
 
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target?.result;
+        if (typeof dataUrl === 'string') {
+          document.execCommand('insertImage', false, dataUrl);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const editorToolbar = (
     <div className="flex items-center gap-1 rounded-t-md border border-b-0 bg-muted p-2">
       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => applyFormatting('bold')}><Bold className="h-4 w-4" /></Button>
@@ -135,7 +150,14 @@ export function WorksheetGenerator() {
           onChange={(e) => applyTextColor(e.target.value)}
         />
       </div>
-      <Button variant="ghost" size="icon" className="h-8 w-8" disabled><ImageIcon className="h-4 w-4" /></Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => fileInputRef.current?.click()}><ImageIcon className="h-4 w-4" /></Button>
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleImageUpload}
+        className="hidden"
+        accept="image/*"
+      />
       <div className="ml-auto flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!worksheetContent}><FileDown className="mr-2 h-4 w-4" /> Export PDF</Button>
         <Button variant="outline" size="sm" onClick={handleExportDOCX} disabled={!worksheetContent}><FileDown className="mr-2 h-4 w-4" /> Export DOCX</Button>
