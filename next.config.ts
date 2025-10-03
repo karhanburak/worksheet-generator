@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
     // The 'fs' module is not available in the browser.
     if (!isServer) {
         config.resolve.fallback = {
+            ...config.resolve.fallback,
             fs: false,
         };
     }
