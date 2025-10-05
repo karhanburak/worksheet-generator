@@ -1,0 +1,35 @@
+/* src/components/app/worksheet-generator.css */
+.worksheet-editor {
+    font-family: Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    padding: 20px;
+    background-color: white;
+    border: none;
+    font-size: 14pt;
+    min-height: 257mm; /* A4 height - margins */
+    display: flex;
+    flex-direction: column;
+}
+
+.worksheet-content {
+    flex-grow: 1;
+}
+
+.worksheet-editor b,
+.worksheet-editor strong {
+    font-weight: bold;
+    page-break-inside: avoid;
+}
+
+.worksheet-logo-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.worksheet-footer {
+    text-align: center;
+    font-size: 11pt;
+    margin-top: auto;
+    padding-bottom: 15mm;
+}
