@@ -15,6 +15,12 @@
     flex-grow: 1;
 }
 
+.worksheet-editor img {
+    display: block;
+    resize: both;
+    overflow: auto;
+}
+
 .worksheet-editor b,
 .worksheet-editor strong {
     font-weight: bold;

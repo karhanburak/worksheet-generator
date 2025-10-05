@@ -188,17 +188,13 @@ export function WorksheetGenerator() {
     if (!activeRef.current) return;
   
     const contentNode = activeRef.current.cloneNode(true) as HTMLElement;
+    const contentWrapper = contentNode.querySelector('.worksheet-content');
+    if (!contentWrapper) return;
   
-    // Remove footer before rendering (we’ll add it later manually)
-    const footerNode = contentNode.querySelector('.worksheet-footer');
-    if (footerNode) {
-      footerNode.parentNode?.removeChild(footerNode);
-    }
-  
-    // 🔹 Adjust styles for PDF readability and scaling balance
-    contentNode.style.fontSize = '24pt'; // 11pt visually equivalent when html2canvas.scale = 2
-    contentNode.style.lineHeight = '1.6';
-    contentNode.style.backgroundColor = '#ffffff';
+    // Adjust styles for PDF readability and scaling balance
+    contentWrapper.parentElement!.style.fontSize = '12pt';
+    contentWrapper.parentElement!.style.lineHeight = '1.5';
+    contentWrapper.parentElement!.style.backgroundColor = '#ffffff';
   
     const doc = new jsPDF({
       orientation: 'p',
@@ -206,43 +202,37 @@ export function WorksheetGenerator() {
       format: 'a4',
     });
   
-    doc.html(contentNode, {
+    doc.html(contentWrapper, {
       callback: function (doc) {
+        const pageCount = doc.getNumberOfPages();
         const pageHeight = doc.internal.pageSize.height;
         const pageWidth = doc.internal.pageSize.width;
-        const pageCount = doc.getNumberOfPages();
   
-        // 🔹 Footer text
+        // Footer text
         const footerText = [
           `© ${new Date().getFullYear()} ${institutionName || 'American VIP'}. All rights reserved.`,
           'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.',
         ];
   
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(24);
+        doc.setFontSize(8); 
   
-        // 🔹 Draw footer on the last page
-        doc.setPage(pageCount);
-        const footerY = pageHeight - 10;
-        footerText.forEach((line, i) => {
-          doc.text(line, pageWidth / 2, footerY - (footerText.length - 1 - i) * 5, {
-            align: 'center',
-          });
-        });
+        // Draw footer on each page
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i);
+          const footerY = pageHeight - 15;
+          doc.text(footerText[0], pageWidth / 2, footerY, { align: 'center' });
+          doc.text(footerText[1], pageWidth / 2, footerY + 4, { align: 'center' });
+        }
   
         doc.save(`${activeTab}.pdf`);
       },
-      x: 20,
-      y: 20,
-      width: 200,
-      windowWidth: activeRef.current.offsetWidth,
+      x: 15,
+      y: 15,
+      width: 180, // (A4 width 210mm - 2*15mm margin)
+      windowWidth: 650, // Use a fixed width for consistent scaling
       autoPaging: 'text',
-      margin: [25, 20, 25, 20],
-      html2canvas: {
-        scale: 2, // High-quality rendering (keeps crispness)
-        backgroundColor: '#ffffff',
-        useCORS: true,
-      },
+      margin: [15, 15, 15, 15]
     });
   };
   
@@ -463,7 +453,7 @@ export function WorksheetGenerator() {
             <Card>
               <CardContent className="p-0">
                 {editorToolbar}
-                <div className="worksheet-editor" ref={worksheetRef}>
+                <div ref={worksheetRef} className="worksheet-editor">
                   <div
                     className="worksheet-content"
                     contentEditable
@@ -479,7 +469,7 @@ export function WorksheetGenerator() {
               <Card>
                 <CardContent className="p-0">
                   {editorToolbar}
-                  <div className="worksheet-editor" ref={answerKeyRef}>
+                  <div ref={answerKeyRef} className="worksheet-editor">
                     <div
                       className="worksheet-content"
                       contentEditable
