@@ -13,6 +13,7 @@
 
 .worksheet-content {
     flex-grow: 1;
+    white-space: pre-wrap;
 }
 
 .worksheet-editor img {

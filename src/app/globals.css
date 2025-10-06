@@ -66,11 +66,3 @@
     @apply bg-background text-foreground;
   }
 }
-
-@layer components {
-  .worksheet-editor img {
-    display: block;
-    resize: both;
-    overflow: auto;
-  }
-}
