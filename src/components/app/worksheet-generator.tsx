@@ -194,6 +194,11 @@ export function WorksheetGenerator() {
       footerNode.parentNode?.removeChild(footerNode);
     }
   
+    // Explicitly set styles for PDF generation
+    contentNode.style.width = '595px'; // A4 width in points
+    contentNode.style.padding = '40px';
+    contentNode.style.boxSizing = 'border-box';
+    contentNode.style.fontFamily = 'Helvetica, Arial, sans-serif';
     contentNode.style.lineHeight = '1.5';
     contentNode.style.backgroundColor = '#ffffff';
     contentNode.style.fontSize = '11pt';
@@ -227,14 +232,13 @@ export function WorksheetGenerator() {
   
         doc.save(`${activeTab}.pdf`);
       },
-      x: 40,
-      y: 40,
-      width: 515,
-      windowWidth: 1000,
+      x: 0,
+      y: 0,
+      width: 595, // A4 width in points
+      windowWidth: 595, // Match width to ensure scaling is 1:1
       autoPaging: 'text',
-      margin: [40, 40, 40, 40],
       html2canvas: {
-        scale: 1,
+        scale: 1, // Render at native resolution
         useCORS: true,
       },
     });
