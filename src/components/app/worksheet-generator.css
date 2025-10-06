@@ -5,7 +5,7 @@
     padding: 20px;
     background-color: white;
     border: none;
-    font-size: 14pt;
+    font-size: 11pt;
     min-height: 257mm; /* A4 height - margins */
     display: flex;
     flex-direction: column;
@@ -35,7 +35,7 @@
 
 .worksheet-footer {
     text-align: center;
-    font-size: 11pt;
+    font-size: 8pt;
     margin-top: auto;
     padding-bottom: 15mm;
 }

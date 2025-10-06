@@ -97,8 +97,8 @@ export function WorksheetGenerator() {
 
     const formatContent = (content: string) => {
       return content
-        .replace(/\n/g, '<br />')
-        .replace(/\*\*([^\*]+)\*\*/g, '<b>$1</b>');
+        .replace(/\\n/g, '<br />')
+        .replace(/\\*\\*([^\\*]+)\\*\\*/g, '<b>$1</b>');
     };
 
     let finalWorksheetContent = state?.worksheet ? formatContent(state.worksheet) : '';
@@ -188,54 +188,57 @@ export function WorksheetGenerator() {
     if (!activeRef.current) return;
   
     const contentNode = activeRef.current.cloneNode(true) as HTMLElement;
-    const contentWrapper = contentNode.querySelector('.worksheet-content');
-    if (!contentWrapper) return;
   
-    // Adjust styles for PDF readability and scaling balance
-    contentWrapper.parentElement!.style.fontSize = '12pt';
-    contentWrapper.parentElement!.style.lineHeight = '1.5';
-    contentWrapper.parentElement!.style.backgroundColor = '#ffffff';
+    const footerNode = contentNode.querySelector('.worksheet-footer');
+    if (footerNode) {
+      footerNode.parentNode?.removeChild(footerNode);
+    }
+  
+    contentNode.style.lineHeight = '1.5';
+    contentNode.style.backgroundColor = '#ffffff';
+    contentNode.style.fontSize = '11pt';
   
     const doc = new jsPDF({
       orientation: 'p',
-      unit: 'mm',
+      unit: 'pt',
       format: 'a4',
     });
   
-    doc.html(contentWrapper, {
+    doc.html(contentNode, {
       callback: function (doc) {
-        const pageCount = doc.getNumberOfPages();
         const pageHeight = doc.internal.pageSize.height;
         const pageWidth = doc.internal.pageSize.width;
+        const pageCount = doc.getNumberOfPages();
   
-        // Footer text
         const footerText = [
           `© ${new Date().getFullYear()} ${institutionName || 'American VIP'}. All rights reserved.`,
           'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.',
         ];
   
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8); 
+        doc.setFontSize(8);
   
-        // Draw footer on each page
         for (let i = 1; i <= pageCount; i++) {
           doc.setPage(i);
-          const footerY = pageHeight - 15;
+          const footerY = pageHeight - 30;
           doc.text(footerText[0], pageWidth / 2, footerY, { align: 'center' });
-          doc.text(footerText[1], pageWidth / 2, footerY + 4, { align: 'center' });
+          doc.text(footerText[1], pageWidth / 2, footerY + 12, { align: 'center' });
         }
   
         doc.save(`${activeTab}.pdf`);
       },
-      x: 15,
-      y: 15,
-      width: 180, // (A4 width 210mm - 2*15mm margin)
-      windowWidth: 650, // Use a fixed width for consistent scaling
+      x: 40,
+      y: 40,
+      width: 515,
+      windowWidth: 1000,
       autoPaging: 'text',
-      margin: [15, 15, 15, 15]
+      margin: [40, 40, 40, 40],
+      html2canvas: {
+        scale: 1,
+        useCORS: true,
+      },
     });
   };
-  
 
   const handleExportDOCX = async () => {
     const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
@@ -350,9 +353,6 @@ export function WorksheetGenerator() {
         <Card>
           <CardHeader>
             <CardTitle>Generator Settings</CardTitle>
-            <CardDescription>
-              Provide a prompt and choose a template to start.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <form action={formAction} className="grid gap-4">
@@ -453,10 +453,13 @@ export function WorksheetGenerator() {
             <Card>
               <CardContent className="p-0">
                 {editorToolbar}
-                <div ref={worksheetRef} className="worksheet-editor">
+                <div
+                  ref={worksheetRef}
+                  className="worksheet-editor"
+                >
                   <div
-                    className="worksheet-content"
                     contentEditable
+                    className="worksheet-content"
                     dangerouslySetInnerHTML={{ __html: worksheetContent || 'Your generated worksheet will appear here...' }}
                   />
                   {footer}
@@ -469,10 +472,13 @@ export function WorksheetGenerator() {
               <Card>
                 <CardContent className="p-0">
                   {editorToolbar}
-                  <div ref={answerKeyRef} className="worksheet-editor">
+                  <div
+                    ref={answerKeyRef}
+                    className="worksheet-editor"
+                  >
                     <div
-                      className="worksheet-content"
                       contentEditable
+                      className="worksheet-content"
                       dangerouslySetInnerHTML={{ __html: answerKeyContent }}
                     />
                     {footer}
