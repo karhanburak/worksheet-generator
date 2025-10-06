@@ -96,9 +96,9 @@ export function WorksheetGenerator() {
     }
 
     const formatContent = (content: string) => {
-      return content
-        .replace(/\\n/g, '<br />')
-        .replace(/\\*\\*([^\\*]+)\\*\\*/g, '<b>$1</b>');
+      // 1. Replace double asterisks with <b> tags for bolding.
+      // 2. Replace newline characters with <br> tags for line breaks.
+      return content.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br />');
     };
 
     let finalWorksheetContent = state?.worksheet ? formatContent(state.worksheet) : '';
