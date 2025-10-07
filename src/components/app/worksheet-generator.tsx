@@ -211,26 +211,6 @@ export function WorksheetGenerator() {
     // Parse and render HTML content
     const contentNode = activeRef.current;
     const nodes = Array.from(contentNode.childNodes);
-
-    for (const node of nodes) {
-      if (node.nodeName === '#text') {
-        const text = node.textContent || '';
-        const lines = doc.splitTextToSize(text, maxLineWidth);
-        checkAndAddPage(lines.length * 12); // Approximate height
-        doc.setFont('helvetica', 'normal').setFontSize(11);
-        doc.text(lines, margin, y);
-        y += lines.length * 12;
-      } else if (node instanceof HTMLElement) {
-        if (node.nodeName === 'DIV' && node.classList.contains('worksheet-content')) {
-          const childNodes = Array.from(node.childNodes);
-          for (const child of childNodes) {
-            await processNode(child);
-          }
-        } else {
-            await processNode(node);
-        }
-      }
-    }
     
     async function processNode(node: Node) {
       if (node.nodeName === 'BR') {
@@ -238,14 +218,12 @@ export function WorksheetGenerator() {
           checkAndAddPage(11);
       } else if (node.nodeName === 'B' || node.nodeName === 'STRONG') {
           doc.setFont('helvetica', 'bold');
-          const text = node.textContent || '';
-          const fontSize = parseFloat(window.getComputedStyle(node as Element).fontSize) || 11;
-          doc.setFontSize(fontSize);
-          const lines = doc.splitTextToSize(text, maxLineWidth);
-          checkAndAddPage(lines.length * (fontSize * 1.15));
-          doc.text(lines, margin, y);
-          y += lines.length * (fontSize * 1.15);
-          doc.setFont('helvetica', 'normal').setFontSize(11); // Reset
+          if (node.childNodes.length > 0) {
+            for (const childNode of Array.from(node.childNodes)) {
+                await processNode(childNode);
+            }
+          }
+          doc.setFont('helvetica', 'normal');
       } else if (node.nodeName === 'IMG') {
           const img = node as HTMLImageElement;
           const imgData = img.src;
@@ -259,25 +237,33 @@ export function WorksheetGenerator() {
           await doc.addImageAsync(imgData, 'PNG', margin, y, imgWidth, imgHeight);
           y += imgHeight + 10;
 
-      } else { // Handle other elements like P, DIV, SPAN as text
-          const text = node.textContent || '';
-          if (text.trim() === '') return;
+      } else if (node.nodeName === '#text') {
+        const text = node.textContent || '';
+        if (text.trim() === '') return;
 
-          const element = node as HTMLElement;
-          const computedStyle = window.getComputedStyle(element);
-          const fontSize = parseFloat(computedStyle.fontSize) || 11;
-          const isBold = parseInt(computedStyle.fontWeight) >= 700;
-
-          doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-          doc.setFontSize(fontSize);
-          
-          const lines = doc.splitTextToSize(text, maxLineWidth);
-          checkAndAddPage(lines.length * (fontSize * 1.15));
-          doc.text(lines, margin, y);
-          y += lines.length * (fontSize * 1.15);
+        const parentElement = node.parentElement;
+        let fontSize = 11;
+        if (parentElement) {
+            const computedStyle = window.getComputedStyle(parentElement);
+            fontSize = parseFloat(computedStyle.fontSize) || 11;
+        }
+        
+        doc.setFontSize(fontSize);
+        const lines = doc.splitTextToSize(text, maxLineWidth);
+        checkAndAddPage(lines.length * (fontSize * 1.15));
+        doc.text(lines, margin, y);
+        y += lines.length * (fontSize * 1.15);
+      } else if (node instanceof HTMLElement) { // Handle other elements like P, DIV, SPAN
+          const childNodes = Array.from(node.childNodes);
+          for(const child of childNodes) {
+              await processNode(child);
+          }
       }
     }
 
+    for (const node of nodes) {
+      await processNode(node);
+    }
 
     doc.save(`${activeTab}.pdf`);
   };
