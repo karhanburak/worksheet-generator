@@ -220,7 +220,42 @@ export function WorksheetGenerator() {
       } else if (node.nodeName === 'DIV' && (node as HTMLElement).classList.contains('worksheet-logo-container')) {
           const imgElement = (node as HTMLElement).querySelector('img');
           if (imgElement) {
-              await processNode(imgElement);
+              const imgData = imgElement.src;
+
+              let imgWidth = imgElement.width * PIXEL_TO_POINT;
+              let imgHeight = imgElement.height * PIXEL_TO_POINT;
+
+              if (imgWidth > maxLineWidth) {
+                  const ratio = imgWidth / imgHeight;
+                  imgWidth = maxLineWidth;
+                  imgHeight = imgWidth / ratio;
+              }
+
+              checkAndAddPage(imgHeight);
+              const xOffset = (pageWidth - imgWidth) / 2;
+              doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
+              y += imgHeight + 10;
+              
+              // Add Full Name and Date fields
+              doc.setFontSize(11);
+              doc.setFont('helvetica', 'normal');
+
+              const nameText = 'Full Name: ';
+              const dateText = 'Date: ';
+              const line = '__________';
+              const nameWidth = doc.getStringUnitWidth(nameText + line) * 11 / doc.internal.scaleFactor;
+              const dateWidth = doc.getStringUnitWidth(dateText + line) * 11 / doc.internal.scaleFactor;
+              
+              const nameX = pageWidth - margin - nameWidth;
+              const dateX = pageWidth - margin - dateWidth;
+              
+              y += 15;
+              checkAndAddPage(30);
+
+              doc.text(nameText + line, nameX, y);
+              y += 15;
+              doc.text(dateText + line, dateX, y);
+              y += 30; // Extra space after date
           }
       } else if (node.nodeName === 'IMG') {
         const img = node as HTMLImageElement;
@@ -236,7 +271,7 @@ export function WorksheetGenerator() {
         }
   
         checkAndAddPage(imgHeight);
-        const xOffset = (pageWidth - imgWidth) / 2;
+        const xOffset = margin;
         doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
         y += imgHeight + 10;
       } else if (node.nodeName === '#text') {
@@ -277,7 +312,7 @@ export function WorksheetGenerator() {
       const totalPages = doc.getNumberOfPages();
       doc.setPage(totalPages);
 
-      const footerY = pageHeight - margin;
+      const footerY = pageHeight - margin / 2;
       const currentYear = new Date().getFullYear();
       const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
       const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
@@ -518,7 +553,7 @@ export function WorksheetGenerator() {
                     className="worksheet-content"
                     dangerouslySetInnerHTML={{ __html: worksheetContent || 'Your generated worksheet will appear here...' }}
                   />
-                  {worksheetContent && footer}
+                  {worksheetContent && institutionName && footer}
                 </div>
               </CardContent>
             </Card>
@@ -538,7 +573,7 @@ export function WorksheetGenerator() {
                       className="worksheet-content"
                       dangerouslySetInnerHTML={{ __html: answerKeyContent }}
                     />
-                    {answerKeyContent && footer}
+                    {answerKeyContent && institutionName && footer}
                   </div>
                 </CardContent>
               </Card>
@@ -549,5 +584,3 @@ export function WorksheetGenerator() {
     </div>
   );
 }
-
-    
