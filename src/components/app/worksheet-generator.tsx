@@ -215,7 +215,7 @@ export function WorksheetGenerator() {
   
     const processNode = async (node: Node) => {
       if (node.nodeName === 'BR') {
-        y += 11 * PIXEL_TO_POINT; // Add space for a line break
+        y += 11 * PIXEL_TO_POINT; 
         checkAndAddPage(11 * PIXEL_TO_POINT);
       } else if (node.nodeName === 'DIV' && (node as HTMLElement).classList.contains('worksheet-logo-container')) {
           const imgElement = (node as HTMLElement).querySelector('img');
@@ -236,7 +236,7 @@ export function WorksheetGenerator() {
         }
   
         checkAndAddPage(imgHeight);
-        const xOffset = (pageWidth - imgWidth) / 2; // Center the image
+        const xOffset = (pageWidth - imgWidth) / 2;
         doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
         y += imgHeight + 10;
       } else if (node.nodeName === '#text') {
@@ -272,7 +272,26 @@ export function WorksheetGenerator() {
     for (const node of nodes) {
       await processNode(node);
     }
-  
+    
+    if (institutionName) {
+      const totalPages = doc.getNumberOfPages();
+      doc.setPage(totalPages);
+
+      const footerY = pageHeight - margin;
+      const currentYear = new Date().getFullYear();
+      const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
+      const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+
+      const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
+      const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
+
+      doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
+      doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
+    }
+
     doc.save(`${activeTab}.pdf`);
   };
 
