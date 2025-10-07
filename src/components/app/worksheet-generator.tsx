@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useActionState, useEffect, useState, useRef } from 'react';
@@ -188,87 +189,90 @@ export function WorksheetGenerator() {
   const handleExportPDF = async () => {
     const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
     if (!activeRef.current) return;
-
+  
     const doc = new jsPDF({
       orientation: 'p',
       unit: 'pt',
       format: 'a4',
     });
-
+  
     const pageHeight = doc.internal.pageSize.getHeight();
     const pageWidth = doc.internal.pageSize.getWidth();
     const margin = 40;
     const maxLineWidth = pageWidth - margin * 2;
     let y = margin;
-    const PIXEL_TO_POINT = 0.75; // Conversion factor from pixels to points
-
+    const PIXEL_TO_POINT = 0.75;
+  
     const checkAndAddPage = (requiredHeight: number) => {
       if (y + requiredHeight > pageHeight - margin) {
         doc.addPage();
         y = margin;
       }
     };
-    
+  
     const contentNode = activeRef.current;
     const nodes = Array.from(contentNode.childNodes);
-
-    async function processNode(node: Node) {
+  
+    const processNode = async (node: Node) => {
       if (node.nodeName === 'BR') {
-          y += 11 * PIXEL_TO_POINT;
-          checkAndAddPage(11 * PIXEL_TO_POINT);
-      } else if (node.nodeName === 'IMG') {
-          const img = node as HTMLImageElement;
-          const imgData = img.src;
-          
-          let imgWidth = img.width;
-          let imgHeight = img.height;
-
-          if (imgWidth > maxLineWidth) {
-            const ratio = imgWidth / imgHeight;
-            imgWidth = maxLineWidth;
-            imgHeight = imgWidth / ratio;
+        y += 11 * PIXEL_TO_POINT; // Add space for a line break
+        checkAndAddPage(11 * PIXEL_TO_POINT);
+      } else if (node.nodeName === 'DIV' && (node as HTMLElement).classList.contains('worksheet-logo-container')) {
+          const imgElement = (node as HTMLElement).querySelector('img');
+          if (imgElement) {
+              await processNode(imgElement);
           }
-
-          checkAndAddPage(imgHeight);
-          doc.addImage(imgData, 'PNG', margin, y, imgWidth, imgHeight);
-          y += imgHeight + 10;
-
+      } else if (node.nodeName === 'IMG') {
+        const img = node as HTMLImageElement;
+        const imgData = img.src;
+  
+        let imgWidth = img.width * PIXEL_TO_POINT;
+        let imgHeight = img.height * PIXEL_TO_POINT;
+  
+        if (imgWidth > maxLineWidth) {
+          const ratio = imgWidth / imgHeight;
+          imgWidth = maxLineWidth;
+          imgHeight = imgWidth / ratio;
+        }
+  
+        checkAndAddPage(imgHeight);
+        const xOffset = (pageWidth - imgWidth) / 2; // Center the image
+        doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
+        y += imgHeight + 10;
       } else if (node.nodeName === '#text') {
         const text = node.textContent || '';
         if (text.trim() === '') return;
-
+  
         const parentElement = node.parentElement;
-        let fontSizePx = 14.66; // Default to ~11pt in pixels
+        let fontSizePt = 11;
         let isBold = false;
-        
         if (parentElement) {
-            const computedStyle = window.getComputedStyle(parentElement);
-            fontSizePx = parseFloat(computedStyle.fontSize) || 14.66;
-            isBold = parseInt(computedStyle.fontWeight) >= 700;
+          const computedStyle = window.getComputedStyle(parentElement);
+          const fontSizePx = parseFloat(computedStyle.fontSize);
+          fontSizePt = fontSizePx ? fontSizePx * PIXEL_TO_POINT : 11;
+          isBold = parseInt(computedStyle.fontWeight) >= 700;
         }
-
-        const fontSizePt = fontSizePx * PIXEL_TO_POINT;
-        
+  
         doc.setFontSize(fontSizePt);
         doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-
+  
         const lines = doc.splitTextToSize(text, maxLineWidth);
-        const requiredHeight = lines.length * (fontSizePt * 1.15); // Use point size for height calc
+        const requiredHeight = lines.length * (fontSizePt * 1.15);
         checkAndAddPage(requiredHeight);
         doc.text(lines, margin, y);
         y += requiredHeight;
       } else if (node instanceof HTMLElement) {
-          const childNodes = Array.from(node.childNodes);
-          for(const child of childNodes) {
-              await processNode(child);
-          }
+        const childNodes = Array.from(node.childNodes);
+        for (const child of childNodes) {
+          await processNode(child);
+        }
       }
-    }
-
+    };
+  
     for (const node of nodes) {
       await processNode(node);
     }
-
+  
     doc.save(`${activeTab}.pdf`);
   };
 
@@ -495,7 +499,7 @@ export function WorksheetGenerator() {
                     className="worksheet-content"
                     dangerouslySetInnerHTML={{ __html: worksheetContent || 'Your generated worksheet will appear here...' }}
                   />
-                  {footer}
+                  {worksheetContent && footer}
                 </div>
               </CardContent>
             </Card>
@@ -515,7 +519,7 @@ export function WorksheetGenerator() {
                       className="worksheet-content"
                       dangerouslySetInnerHTML={{ __html: answerKeyContent }}
                     />
-                    {footer}
+                    {answerKeyContent && footer}
                   </div>
                 </CardContent>
               </Card>
@@ -526,3 +530,5 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
