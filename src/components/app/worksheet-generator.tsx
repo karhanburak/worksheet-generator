@@ -183,8 +183,103 @@ export function WorksheetGenerator() {
     }
   };
 
-  const handleExportPDF = () => {
-    console.log("handled export pdf")
+  const handleExportPDF = async () => {
+    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
+    if (!activeRef.current) return;
+
+    const doc = new jsPDF({
+      orientation: 'p',
+      unit: 'pt',
+      format: 'a4',
+    });
+
+    // --- PDF Configuration ---
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 40;
+    const maxLineWidth = pageWidth - margin * 2;
+    let y = margin; // Current Y position on the page
+
+    // Function to add a new page if content exceeds the current one
+    const checkAndAddPage = (requiredHeight: number) => {
+      if (y + requiredHeight > pageHeight - margin) {
+        doc.addPage();
+        y = margin;
+      }
+    };
+
+    // Parse and render HTML content
+    const contentNode = activeRef.current;
+    const nodes = Array.from(contentNode.childNodes);
+
+    for (const node of nodes) {
+      if (node.nodeName === '#text') {
+        const text = node.textContent || '';
+        const lines = doc.splitTextToSize(text, maxLineWidth);
+        checkAndAddPage(lines.length * 12); // Approximate height
+        doc.setFont('helvetica', 'normal').setFontSize(11);
+        doc.text(lines, margin, y);
+        y += lines.length * 12;
+      } else if (node instanceof HTMLElement) {
+        if (node.nodeName === 'DIV' && node.classList.contains('worksheet-content')) {
+          const childNodes = Array.from(node.childNodes);
+          for (const child of childNodes) {
+            await processNode(child);
+          }
+        } else {
+            await processNode(node);
+        }
+      }
+    }
+    
+    async function processNode(node: Node) {
+      if (node.nodeName === 'BR') {
+          y += 11; // Line break
+          checkAndAddPage(11);
+      } else if (node.nodeName === 'B' || node.nodeName === 'STRONG') {
+          doc.setFont('helvetica', 'bold');
+          const text = node.textContent || '';
+          const fontSize = parseFloat(window.getComputedStyle(node as Element).fontSize) || 11;
+          doc.setFontSize(fontSize);
+          const lines = doc.splitTextToSize(text, maxLineWidth);
+          checkAndAddPage(lines.length * (fontSize * 1.15));
+          doc.text(lines, margin, y);
+          y += lines.length * (fontSize * 1.15);
+          doc.setFont('helvetica', 'normal').setFontSize(11); // Reset
+      } else if (node.nodeName === 'IMG') {
+          const img = node as HTMLImageElement;
+          const imgData = img.src;
+          const imgProps = doc.getImageProperties(imgData);
+          
+          const ratio = imgProps.width / imgProps.height;
+          let imgWidth = img.width > maxLineWidth ? maxLineWidth : img.width;
+          let imgHeight = imgWidth / ratio;
+
+          checkAndAddPage(imgHeight);
+          await doc.addImageAsync(imgData, 'PNG', margin, y, imgWidth, imgHeight);
+          y += imgHeight + 10;
+
+      } else { // Handle other elements like P, DIV, SPAN as text
+          const text = node.textContent || '';
+          if (text.trim() === '') return;
+
+          const element = node as HTMLElement;
+          const computedStyle = window.getComputedStyle(element);
+          const fontSize = parseFloat(computedStyle.fontSize) || 11;
+          const isBold = parseInt(computedStyle.fontWeight) >= 700;
+
+          doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+          doc.setFontSize(fontSize);
+          
+          const lines = doc.splitTextToSize(text, maxLineWidth);
+          checkAndAddPage(lines.length * (fontSize * 1.15));
+          doc.text(lines, margin, y);
+          y += lines.length * (fontSize * 1.15);
+      }
+    }
+
+
+    doc.save(`${activeTab}.pdf`);
   };
 
   const handleExportDOCX = async () => {
