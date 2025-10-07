@@ -184,64 +184,7 @@ export function WorksheetGenerator() {
   };
 
   const handleExportPDF = () => {
-    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
-    if (!activeRef.current) return;
-  
-    const contentNode = activeRef.current.cloneNode(true) as HTMLElement;
-  
-    const footerNode = contentNode.querySelector('.worksheet-footer');
-    if (footerNode) {
-      footerNode.parentNode?.removeChild(footerNode);
-    }
-  
-    // Explicitly set styles for PDF generation
-    contentNode.style.width = '595px'; // A4 width in points
-    contentNode.style.padding = '40px';
-    contentNode.style.boxSizing = 'border-box';
-    contentNode.style.fontFamily = 'Helvetica, Arial, sans-serif';
-    contentNode.style.lineHeight = '1.5';
-    contentNode.style.backgroundColor = '#ffffff';
-    contentNode.style.fontSize = '11pt';
-  
-    const doc = new jsPDF({
-      orientation: 'p',
-      unit: 'pt',
-      format: 'a4',
-    });
-  
-    doc.html(contentNode, {
-      callback: function (doc) {
-        const pageHeight = doc.internal.pageSize.height;
-        const pageWidth = doc.internal.pageSize.width;
-        const pageCount = doc.getNumberOfPages();
-  
-        const footerText = [
-          `© ${new Date().getFullYear()} ${institutionName || 'American VIP'}. All rights reserved.`,
-          'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.',
-        ];
-  
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-  
-        for (let i = 1; i <= pageCount; i++) {
-          doc.setPage(i);
-          const footerY = pageHeight - 30;
-          doc.text(footerText[0], pageWidth / 2, footerY, { align: 'center' });
-          doc.text(footerText[1], pageWidth / 2, footerY + 12, { align: 'center' });
-        }
-  
-        doc.save(`${activeTab}.pdf`);
-      },
-      x: 0,
-      y: 0,
-      width: 595, // A4 width in points
-      windowWidth: 595, // Match width to ensure scaling is 1:1
-      autoPaging: 'text',
-      html2canvas: {
-        scale: 1, // Render at native resolution
-        useCORS: true,
-      },
-    });
+    console.log("handled export pdf")
   };
 
   const handleExportDOCX = async () => {
