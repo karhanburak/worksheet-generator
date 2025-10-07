@@ -94,10 +94,8 @@ export function WorksheetGenerator() {
         variant: 'destructive',
       });
     }
-
+    
     const formatContent = (content: string) => {
-      // 1. Replace double asterisks with <b> tags for bolding.
-      // 2. Replace newline characters with <br> tags for line breaks.
       return content.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br />');
     };
 
@@ -193,48 +191,41 @@ export function WorksheetGenerator() {
       format: 'a4',
     });
 
-    // --- PDF Configuration ---
     const pageHeight = doc.internal.pageSize.getHeight();
     const pageWidth = doc.internal.pageSize.getWidth();
     const margin = 40;
     const maxLineWidth = pageWidth - margin * 2;
-    let y = margin; // Current Y position on the page
+    let y = margin;
 
-    // Function to add a new page if content exceeds the current one
     const checkAndAddPage = (requiredHeight: number) => {
       if (y + requiredHeight > pageHeight - margin) {
         doc.addPage();
         y = margin;
       }
     };
-
-    // Parse and render HTML content
+    
     const contentNode = activeRef.current;
     const nodes = Array.from(contentNode.childNodes);
-    
+
     async function processNode(node: Node) {
       if (node.nodeName === 'BR') {
-          y += 11; // Line break
+          y += 11; 
           checkAndAddPage(11);
-      } else if (node.nodeName === 'B' || node.nodeName === 'STRONG') {
-          doc.setFont('helvetica', 'bold');
-          if (node.childNodes.length > 0) {
-            for (const childNode of Array.from(node.childNodes)) {
-                await processNode(childNode);
-            }
-          }
-          doc.setFont('helvetica', 'normal');
       } else if (node.nodeName === 'IMG') {
           const img = node as HTMLImageElement;
           const imgData = img.src;
-          const imgProps = doc.getImageProperties(imgData);
           
-          const ratio = imgProps.width / imgProps.height;
-          let imgWidth = img.width > maxLineWidth ? maxLineWidth : img.width;
-          let imgHeight = imgWidth / ratio;
+          let imgWidth = img.width;
+          let imgHeight = img.height;
+
+          if (imgWidth > maxLineWidth) {
+            const ratio = imgWidth / imgHeight;
+            imgWidth = maxLineWidth;
+            imgHeight = imgWidth / ratio;
+          }
 
           checkAndAddPage(imgHeight);
-          await doc.addImageAsync(imgData, 'PNG', margin, y, imgWidth, imgHeight);
+          doc.addImage(imgData, 'PNG', margin, y, imgWidth, imgHeight);
           y += imgHeight + 10;
 
       } else if (node.nodeName === '#text') {
@@ -243,17 +234,23 @@ export function WorksheetGenerator() {
 
         const parentElement = node.parentElement;
         let fontSize = 11;
+        let isBold = false;
+        
         if (parentElement) {
             const computedStyle = window.getComputedStyle(parentElement);
             fontSize = parseFloat(computedStyle.fontSize) || 11;
+            isBold = parseInt(computedStyle.fontWeight) >= 700;
         }
         
         doc.setFontSize(fontSize);
+        doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+
         const lines = doc.splitTextToSize(text, maxLineWidth);
-        checkAndAddPage(lines.length * (fontSize * 1.15));
+        const requiredHeight = lines.length * (fontSize * 1.15);
+        checkAndAddPage(requiredHeight);
         doc.text(lines, margin, y);
-        y += lines.length * (fontSize * 1.15);
-      } else if (node instanceof HTMLElement) { // Handle other elements like P, DIV, SPAN
+        y += requiredHeight;
+      } else if (node instanceof HTMLElement) {
           const childNodes = Array.from(node.childNodes);
           for(const child of childNodes) {
               await processNode(child);
@@ -482,10 +479,10 @@ export function WorksheetGenerator() {
               <CardContent className="p-0">
                 {editorToolbar}
                 <div
-                  ref={worksheetRef}
                   className="worksheet-editor"
                 >
                   <div
+                    ref={worksheetRef}
                     contentEditable
                     className="worksheet-content"
                     dangerouslySetInnerHTML={{ __html: worksheetContent || 'Your generated worksheet will appear here...' }}
@@ -501,10 +498,10 @@ export function WorksheetGenerator() {
                 <CardContent className="p-0">
                   {editorToolbar}
                   <div
-                    ref={answerKeyRef}
                     className="worksheet-editor"
                   >
                     <div
+                      ref={answerKeyRef}
                       contentEditable
                       className="worksheet-content"
                       dangerouslySetInnerHTML={{ __html: answerKeyContent }}
