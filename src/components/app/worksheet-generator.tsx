@@ -96,7 +96,11 @@ export function WorksheetGenerator() {
     }
     
     const formatContent = (content: string) => {
-      return content.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br />');
+      // First, replace **text** with <b>text</b>
+      let formatted = content.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+      // Then, replace newline characters with <br />
+      formatted = formatted.replace(/\n/g, '<br />');
+      return formatted;
     };
 
     let finalWorksheetContent = state?.worksheet ? formatContent(state.worksheet) : '';
@@ -196,6 +200,7 @@ export function WorksheetGenerator() {
     const margin = 40;
     const maxLineWidth = pageWidth - margin * 2;
     let y = margin;
+    const PIXEL_TO_POINT = 0.75; // Conversion factor from pixels to points
 
     const checkAndAddPage = (requiredHeight: number) => {
       if (y + requiredHeight > pageHeight - margin) {
@@ -209,8 +214,8 @@ export function WorksheetGenerator() {
 
     async function processNode(node: Node) {
       if (node.nodeName === 'BR') {
-          y += 11; 
-          checkAndAddPage(11);
+          y += 11 * PIXEL_TO_POINT;
+          checkAndAddPage(11 * PIXEL_TO_POINT);
       } else if (node.nodeName === 'IMG') {
           const img = node as HTMLImageElement;
           const imgData = img.src;
@@ -233,20 +238,22 @@ export function WorksheetGenerator() {
         if (text.trim() === '') return;
 
         const parentElement = node.parentElement;
-        let fontSize = 11;
+        let fontSizePx = 14.66; // Default to ~11pt in pixels
         let isBold = false;
         
         if (parentElement) {
             const computedStyle = window.getComputedStyle(parentElement);
-            fontSize = parseFloat(computedStyle.fontSize) || 11;
+            fontSizePx = parseFloat(computedStyle.fontSize) || 14.66;
             isBold = parseInt(computedStyle.fontWeight) >= 700;
         }
+
+        const fontSizePt = fontSizePx * PIXEL_TO_POINT;
         
-        doc.setFontSize(fontSize);
+        doc.setFontSize(fontSizePt);
         doc.setFont('helvetica', isBold ? 'bold' : 'normal');
 
         const lines = doc.splitTextToSize(text, maxLineWidth);
-        const requiredHeight = lines.length * (fontSize * 1.15);
+        const requiredHeight = lines.length * (fontSizePt * 1.15); // Use point size for height calc
         checkAndAddPage(requiredHeight);
         doc.text(lines, margin, y);
         y += requiredHeight;
@@ -484,6 +491,7 @@ export function WorksheetGenerator() {
                   <div
                     ref={worksheetRef}
                     contentEditable
+                    suppressContentEditableWarning={true}
                     className="worksheet-content"
                     dangerouslySetInnerHTML={{ __html: worksheetContent || 'Your generated worksheet will appear here...' }}
                   />
@@ -503,6 +511,7 @@ export function WorksheetGenerator() {
                     <div
                       ref={answerKeyRef}
                       contentEditable
+                      suppressContentEditableWarning={true}
                       className="worksheet-content"
                       dangerouslySetInnerHTML={{ __html: answerKeyContent }}
                     />
