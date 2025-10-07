@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useActionState, useEffect, useState, useRef } from 'react';
@@ -249,14 +250,13 @@ export function WorksheetGenerator() {
   
     const processNode = async (node: Node) => {
       if (node.nodeName === 'BR') {
-        y += 11 * PIXEL_TO_POINT * 1.15; 
-        checkAndAddPage(11 * PIXEL_TO_POINT * 1.15);
-      } else if (node.nodeName === 'IMG') {
-        const img = node as HTMLImageElement;
-        const imgData = img.src;
+        y += 11 * 1.15; // Standard line height for 11pt font
+        checkAndAddPage(11 * 1.15);
+      } else if (node.nodeName === 'IMG' && node instanceof HTMLImageElement) {
+        const imgData = node.src;
   
-        let imgWidth = img.width * PIXEL_TO_POINT;
-        let imgHeight = img.height * PIXEL_TO_POINT;
+        let imgWidth = node.width * PIXEL_TO_POINT;
+        let imgHeight = node.height * PIXEL_TO_POINT;
   
         if (imgWidth > maxLineWidth) {
           const ratio = imgWidth / imgHeight;
@@ -275,22 +275,13 @@ export function WorksheetGenerator() {
         const parentElement = node.parentElement;
         let fontSizePt = 11;
         let isBold = false;
-
-        if (parentElement) {
-          // Walk up to find the font size of the first non-FONT element
-          let current: HTMLElement | null = parentElement;
-          while(current && current !== contentNode) {
-            if (current.tagName !== 'FONT') {
-              const computedStyle = window.getComputedStyle(current);
-              const fontSizePx = parseFloat(computedStyle.fontSize);
-              fontSizePt = fontSizePx ? fontSizePx * PIXEL_TO_POINT : 11;
-              isBold = parseInt(computedStyle.fontWeight) >= 700;
-              break;
-            }
-            current = current.parentElement;
-          }
+        
+        if (parentElement && parentElement !== contentNode) {
+          const computedStyle = window.getComputedStyle(parentElement);
+          fontSizePt = parseFloat(computedStyle.fontSize) * PIXEL_TO_POINT || 11;
+          isBold = parseInt(computedStyle.fontWeight) >= 700;
         }
-  
+
         doc.setFontSize(fontSizePt);
         doc.setFont('helvetica', isBold ? 'bold' : 'normal');
   
@@ -300,6 +291,7 @@ export function WorksheetGenerator() {
         doc.text(lines, margin, y);
         y += requiredHeight;
       } else if (node instanceof HTMLElement) {
+        // Recursively process child nodes of other HTML elements
         const childNodes = Array.from(node.childNodes);
         for (const child of childNodes) {
           await processNode(child);
@@ -311,25 +303,34 @@ export function WorksheetGenerator() {
       await processNode(node);
     }
     
-    if (institutionName) {
-      const totalPages = doc.getNumberOfPages();
-      for (let i = 1; i <= totalPages; i++) {
+    const totalPages = doc.getNumberOfPages();
+
+    // Add page numbers
+    for (let i = 1; i <= totalPages; i++) {
         doc.setPage(i);
-
-        const footerY = pageHeight - margin / 2;
-        const currentYear = new Date().getFullYear();
-        const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
-        const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
-
+        const pageNumberText = `Page ${i} of ${totalPages}`;
         doc.setFontSize(8);
         doc.setFont('helvetica', 'normal');
+        const textWidth = doc.getStringUnitWidth(pageNumberText) * doc.getFontSize() / doc.internal.scaleFactor;
+        doc.text(pageNumberText, pageWidth - margin - textWidth, pageHeight - margin / 2);
+    }
 
-        const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
-        const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
+    if (institutionName) {
+      doc.setPage(totalPages); // Go to the last page to add the footer
 
-        doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
-        doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
-      }
+      const footerY = pageHeight - margin / 2;
+      const currentYear = new Date().getFullYear();
+      const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
+      const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+
+      const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
+      const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
+
+      doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
+      doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
     }
 
     doc.save(`${activeTab}.pdf`);
@@ -602,3 +603,5 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
