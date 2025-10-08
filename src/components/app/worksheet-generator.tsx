@@ -230,7 +230,7 @@ export function WorksheetGenerator() {
             doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
             y += imgHeight + 10;
 
-        } else if (node.nodeName === '#text') {
+        } else if (node.nodeName === '#text' && node.textContent?.trim()) {
             const text = node.textContent || '';
             if (text.trim() === '') return;
     
@@ -566,3 +566,5 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
