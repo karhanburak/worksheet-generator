@@ -240,7 +240,7 @@ export function WorksheetGenerator() {
             
             if (parentElement && parentElement instanceof HTMLElement) {
               const computedStyle = window.getComputedStyle(parentElement);
-              fontSizePt = parseFloat(computedStyle.fontSize) * PIXEL_TO_POINT || 11;
+              fontSizePt = (parseFloat(computedStyle.fontSize) || 11) * PIXEL_TO_POINT;
               isBold = parseInt(computedStyle.fontWeight) >= 700;
             }
 
@@ -255,14 +255,14 @@ export function WorksheetGenerator() {
         } else if (node instanceof HTMLElement) {
             if (node.classList.contains('worksheet-student-info')) {
                 const text = node.innerText || '';
-                doc.setFontSize(11);
+                doc.setFontSize(11 * PIXEL_TO_POINT);
                 doc.setFont('helvetica', 'normal');
                 
                 const lines = doc.splitTextToSize(text, maxLineWidth);
-                const requiredHeight = lines.length * (11 * 1.15);
+                const requiredHeight = lines.length * ((11 * PIXEL_TO_POINT) * 1.15);
                 checkAndAddPage(requiredHeight + 15); // +15 for margin-bottom
                 
-                const textWidth = doc.getStringUnitWidth(text) * 11 / doc.internal.scaleFactor;
+                const textWidth = doc.getStringUnitWidth(text) * (11 * PIXEL_TO_POINT) / doc.internal.scaleFactor;
                 const x = pageWidth - margin - textWidth;
                 
                 doc.text(lines, x, y);
@@ -283,29 +283,29 @@ export function WorksheetGenerator() {
     const totalPages = doc.getNumberOfPages();
 
     for (let i = 1; i <= totalPages; i++) {
-        doc.setPage(i);
-        const pageNumberText = `Page ${i} of ${totalPages}`;
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'normal');
-        const textWidth = doc.getStringUnitWidth(pageNumberText) * doc.getFontSize() / doc.internal.scaleFactor;
-        doc.text(pageNumberText, pageWidth - margin - textWidth, pageHeight - margin / 2);
+      doc.setPage(i);
+      const pageNumberText = `${i}`;
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      const textWidth = doc.getStringUnitWidth(pageNumberText) * doc.getFontSize() / doc.internal.scaleFactor;
+      doc.text(pageNumberText, (pageWidth - textWidth) / 2, pageHeight - margin / 2);
     }
-
+    
     if (institutionName) {
-        doc.setPage(totalPages);
-        const footerY = pageHeight - margin / 2 - 10;
-        const currentYear = new Date().getFullYear();
-        const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
-        const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
-  
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'normal');
-  
-        const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
-        const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
-  
-        doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
-        doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
+      doc.setPage(totalPages);
+      const footerY = pageHeight - margin + 10;
+      const currentYear = new Date().getFullYear();
+      const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
+      const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+
+      const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
+      const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
+
+      doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
+      doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
     }
 
     doc.save(`${activeTab}.pdf`);
