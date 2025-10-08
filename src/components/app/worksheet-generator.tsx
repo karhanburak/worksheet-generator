@@ -203,100 +203,77 @@ export function WorksheetGenerator() {
         y = margin;
       }
     };
-
-    if (logoUrl) {
-      const img = new Image();
-      img.src = logoUrl;
-      await new Promise(resolve => img.onload = resolve);
-      
-      let imgWidth = img.width * PIXEL_TO_POINT;
-      let imgHeight = img.height * PIXEL_TO_POINT;
-      
-      if (imgWidth > maxLineWidth) {
-          const ratio = imgWidth / imgHeight;
-          imgWidth = maxLineWidth;
-          imgHeight = imgWidth / ratio;
-      }
-
-      checkAndAddPage(imgHeight);
-      const xOffset = (pageWidth - imgWidth) / 2;
-      doc.addImage(img, 'PNG', xOffset, y, imgWidth, imgHeight);
-      y += imgHeight;
-      
-      // Add Full Name and Date fields
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'normal');
-
-      const nameText = 'Full Name: ';
-      const dateText = 'Date: ';
-      const line = '__________';
-      const nameWidth = doc.getStringUnitWidth(nameText + line) * 11 / doc.internal.scaleFactor;
-      const dateWidth = doc.getStringUnitWidth(dateText + line) * 11 / doc.internal.scaleFactor;
-      
-      const nameX = pageWidth - margin - nameWidth;
-      const dateX = pageWidth - margin - dateWidth;
-      
-      y += 15;
-      checkAndAddPage(30);
-
-      doc.text(nameText + line, nameX, y);
-      y += 15;
-      doc.text(dateText + line, dateX, y);
-      y += 30; // Extra space after date
-    }
   
     const contentNode = activeRef.current;
     const nodes = Array.from(contentNode.childNodes);
   
     const processNode = async (node: Node) => {
-      if (node.nodeName === 'BR') {
-        y += 11 * 1.15; // Standard line height for 11pt font
-        checkAndAddPage(11 * 1.15);
-      } else if (node.nodeName === 'IMG' && node instanceof HTMLImageElement) {
-        const imgData = node.src;
-  
-        let imgWidth = node.width * PIXEL_TO_POINT;
-        let imgHeight = node.height * PIXEL_TO_POINT;
-  
-        if (imgWidth > maxLineWidth) {
-          const ratio = imgWidth / imgHeight;
-          imgWidth = maxLineWidth;
-          imgHeight = imgWidth / ratio;
-        }
-  
-        checkAndAddPage(imgHeight);
-        const xOffset = margin;
-        doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
-        y += imgHeight + 10;
-      } else if (node.nodeName === '#text') {
-        const text = node.textContent || '';
-        if (text.trim() === '') return;
-  
-        const parentElement = node.parentElement;
-        let fontSizePt = 11;
-        let isBold = false;
-        
-        if (parentElement && parentElement !== contentNode) {
-          const computedStyle = window.getComputedStyle(parentElement);
-          fontSizePt = parseFloat(computedStyle.fontSize) * PIXEL_TO_POINT || 11;
-          isBold = parseInt(computedStyle.fontWeight) >= 700;
-        }
+        if (node.nodeName === 'BR') {
+            y += (11 * PIXEL_TO_POINT) * 1.15; 
+            checkAndAddPage((11 * PIXEL_TO_POINT) * 1.15);
+        } else if (node.nodeName === 'IMG' && node instanceof HTMLImageElement) {
+            const imgData = node.src;
+    
+            let imgWidth = node.width * PIXEL_TO_POINT;
+            let imgHeight = node.height * PIXEL_TO_POINT;
+    
+            if (imgWidth > maxLineWidth) {
+            const ratio = imgWidth / imgHeight;
+            imgWidth = maxLineWidth;
+            imgHeight = imgWidth / ratio;
+            }
+    
+            checkAndAddPage(imgHeight);
+            const xOffset = node.parentElement?.classList.contains('worksheet-logo-container') 
+                          ? (pageWidth - imgWidth) / 2
+                          : margin;
+            doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
+            y += imgHeight + 10;
 
-        doc.setFontSize(fontSizePt);
-        doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-  
-        const lines = doc.splitTextToSize(text, maxLineWidth);
-        const requiredHeight = lines.length * (fontSizePt * 1.15);
-        checkAndAddPage(requiredHeight);
-        doc.text(lines, margin, y);
-        y += requiredHeight;
-      } else if (node instanceof HTMLElement) {
-        // Recursively process child nodes of other HTML elements
-        const childNodes = Array.from(node.childNodes);
-        for (const child of childNodes) {
-          await processNode(child);
+        } else if (node.nodeName === '#text') {
+            const text = node.textContent || '';
+            if (text.trim() === '') return;
+    
+            const parentElement = node.parentElement;
+            let fontSizePt = 11;
+            let isBold = false;
+            
+            if (parentElement && parentElement instanceof HTMLElement) {
+              const computedStyle = window.getComputedStyle(parentElement);
+              fontSizePt = parseFloat(computedStyle.fontSize) * PIXEL_TO_POINT || 11;
+              isBold = parseInt(computedStyle.fontWeight) >= 700;
+            }
+
+            doc.setFontSize(fontSizePt);
+            doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+    
+            const lines = doc.splitTextToSize(text, maxLineWidth);
+            const requiredHeight = lines.length * (fontSizePt * 1.15);
+            checkAndAddPage(requiredHeight);
+            doc.text(lines, margin, y);
+            y += requiredHeight;
+        } else if (node instanceof HTMLElement) {
+            if (node.classList.contains('worksheet-student-info')) {
+                const text = node.innerText || '';
+                doc.setFontSize(11);
+                doc.setFont('helvetica', 'normal');
+                
+                const lines = doc.splitTextToSize(text, maxLineWidth);
+                const requiredHeight = lines.length * (11 * 1.15);
+                checkAndAddPage(requiredHeight + 15); // +15 for margin-bottom
+                
+                const textWidth = doc.getStringUnitWidth(text) * 11 / doc.internal.scaleFactor;
+                const x = pageWidth - margin - textWidth;
+                
+                doc.text(lines, x, y);
+                y += requiredHeight + 15;
+            } else {
+                const childNodes = Array.from(node.childNodes);
+                for (const child of childNodes) {
+                    await processNode(child);
+                }
+            }
         }
-      }
     };
   
     for (const node of nodes) {
@@ -305,7 +282,6 @@ export function WorksheetGenerator() {
     
     const totalPages = doc.getNumberOfPages();
 
-    // Add page numbers
     for (let i = 1; i <= totalPages; i++) {
         doc.setPage(i);
         const pageNumberText = `Page ${i} of ${totalPages}`;
@@ -316,21 +292,20 @@ export function WorksheetGenerator() {
     }
 
     if (institutionName) {
-      doc.setPage(totalPages); // Go to the last page to add the footer
-
-      const footerY = pageHeight - margin / 2;
-      const currentYear = new Date().getFullYear();
-      const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
-      const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
-
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-
-      const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
-      const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
-
-      doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
-      doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
+        doc.setPage(totalPages);
+        const footerY = pageHeight - margin / 2 - 10;
+        const currentYear = new Date().getFullYear();
+        const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
+        const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
+  
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+  
+        const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
+        const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
+  
+        doc.text(footerLine1, (pageWidth - textWidth1) / 2, footerY - 10);
+        doc.text(footerLine2, (pageWidth - textWidth2) / 2, footerY);
     }
 
     doc.save(`${activeTab}.pdf`);
@@ -341,9 +316,6 @@ export function WorksheetGenerator() {
     if (!activeRef.current) return;
     try {
       let contentToExport = activeRef.current.innerHTML;
-      if (logoUrl) {
-         contentToExport = `<div style="text-align: center;"><img src="${logoUrl}" alt="School Logo" /></div>` + contentToExport;
-      }
       if (institutionName) {
         contentToExport += `<div style="text-align: center; font-size: 8pt;"><p>© ${new Date().getFullYear()} ${institutionName}. All rights reserved.</p><p>This worksheet is intended for educational use only. Unauthorized duplication is prohibited.</p></div>`;
       }
@@ -443,24 +415,15 @@ export function WorksheetGenerator() {
     </div>
   );
 
-  const fullWorksheetHtml = () => {
+  const getFullHtml = (content: string) => {
     let html = '';
     if (logoUrl) {
       html += `<div class="worksheet-logo-container"><img src="${logoUrl}" alt="School Logo" /></div>`;
+      html += `<div class="worksheet-student-info">Full Name: ____________________<br>Date: ____________________</div>`;
     }
-    html += worksheetContent;
+    html += content;
     return html;
   }
-
-  const fullAnswerKeyHtml = () => {
-    let html = '';
-    if (logoUrl) {
-      html += `<div class="worksheet-logo-container"><img src="${logoUrl}" alt="School Logo" /></div>`;
-    }
-    html += answerKeyContent;
-    return html;
-  }
-
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -574,7 +537,7 @@ export function WorksheetGenerator() {
                     contentEditable
                     suppressContentEditableWarning={true}
                     className="worksheet-content"
-                    dangerouslySetInnerHTML={{ __html: fullWorksheetHtml() || 'Your generated worksheet will appear here...' }}
+                    dangerouslySetInnerHTML={{ __html: getFullHtml(worksheetContent) || 'Your generated worksheet will appear here...' }}
                   />
                 </div>
               </CardContent>
@@ -591,7 +554,7 @@ export function WorksheetGenerator() {
                       contentEditable
                       suppressContentEditableWarning={true}
                       className="worksheet-content"
-                      dangerouslySetInnerHTML={{ __html: fullAnswerKeyHtml() }}
+                      dangerouslySetInnerHTML={{ __html: getFullHtml(answerKeyContent) }}
                     />
                   </div>
                 </CardContent>
@@ -603,5 +566,3 @@ export function WorksheetGenerator() {
     </div>
   );
 }
-
-    
