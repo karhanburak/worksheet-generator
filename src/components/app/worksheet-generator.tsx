@@ -208,72 +208,71 @@ export function WorksheetGenerator() {
     const nodes = Array.from(contentNode.childNodes);
   
     const processNode = async (node: Node) => {
-        if (node.nodeName === 'BR') {
-            y += (11 * PIXEL_TO_POINT) * 1.15; 
-            checkAndAddPage((11 * PIXEL_TO_POINT) * 1.15);
-        } else if (node.nodeName === 'IMG' && node instanceof HTMLImageElement) {
-            const imgData = node.src;
-    
-            let imgWidth = node.width * PIXEL_TO_POINT;
-            let imgHeight = node.height * PIXEL_TO_POINT;
-    
-            if (imgWidth > maxLineWidth) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const element = node as HTMLElement;
+  
+        if (element.tagName === 'IMG') {
+          const imgData = (element as HTMLImageElement).src;
+  
+          let imgWidth = (element as HTMLImageElement).width * PIXEL_TO_POINT;
+          let imgHeight = (element as HTMLImageElement).height * PIXEL_TO_POINT;
+  
+          if (imgWidth > maxLineWidth) {
             const ratio = imgWidth / imgHeight;
             imgWidth = maxLineWidth;
             imgHeight = imgWidth / ratio;
-            }
-    
-            checkAndAddPage(imgHeight);
-            const xOffset = node.parentElement?.classList.contains('worksheet-logo-container') 
-                          ? (pageWidth - imgWidth) / 2
-                          : margin;
-            doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
-            y += imgHeight + 10;
-
-        } else if (node.nodeName === '#text' && node.textContent?.trim()) {
-            const text = node.textContent || '';
-            if (text.trim() === '') return;
-    
-            const parentElement = node.parentElement;
-            let fontSizePt = 11;
-            let isBold = false;
-            
-            if (parentElement && parentElement instanceof HTMLElement) {
-              const computedStyle = window.getComputedStyle(parentElement);
-              fontSizePt = (parseFloat(computedStyle.fontSize) || 11) * PIXEL_TO_POINT;
-              isBold = parseInt(computedStyle.fontWeight) >= 700;
-            }
-
-            doc.setFontSize(fontSizePt);
-            doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-    
-            const lines = doc.splitTextToSize(text, maxLineWidth);
-            const requiredHeight = lines.length * (fontSizePt * 1.15);
-            checkAndAddPage(requiredHeight);
-            doc.text(lines, margin, y);
-            y += requiredHeight;
-        } else if (node instanceof HTMLElement) {
-            if (node.classList.contains('worksheet-student-info')) {
-                const text = node.innerText || '';
-                doc.setFontSize(11 * PIXEL_TO_POINT);
-                doc.setFont('helvetica', 'normal');
-                
-                const lines = doc.splitTextToSize(text, maxLineWidth);
-                const requiredHeight = lines.length * ((11 * PIXEL_TO_POINT) * 1.15);
-                checkAndAddPage(requiredHeight + 15); // +15 for margin-bottom
-                
-                const textWidth = doc.getStringUnitWidth(text) * (11 * PIXEL_TO_POINT) / doc.internal.scaleFactor;
-                const x = pageWidth - margin - textWidth;
-                
-                doc.text(lines, x, y);
-                y += requiredHeight + 15;
-            } else {
-                const childNodes = Array.from(node.childNodes);
-                for (const child of childNodes) {
-                    await processNode(child);
-                }
-            }
+          }
+  
+          checkAndAddPage(imgHeight);
+          const xOffset = element.parentElement?.classList.contains('worksheet-logo-container')
+            ? (pageWidth - imgWidth) / 2
+            : margin;
+          doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
+          y += imgHeight + 10;
+        } else if (element.classList.contains('worksheet-student-info')) {
+          const text = element.innerText || '';
+          doc.setFontSize(11 * PIXEL_TO_POINT);
+          doc.setFont('helvetica', 'normal');
+  
+          const lines = doc.splitTextToSize(text, maxLineWidth);
+          const requiredHeight = lines.length * (11 * PIXEL_TO_POINT * 1.15) + 15;
+          checkAndAddPage(requiredHeight);
+  
+          const textWidth = doc.getStringUnitWidth(text) * (11 * PIXEL_TO_POINT) / doc.internal.scaleFactor;
+          const x = pageWidth - margin - textWidth;
+          doc.text(lines, x, y);
+          y += requiredHeight;
+        } else {
+          for (const child of Array.from(element.childNodes)) {
+            await processNode(child);
+          }
         }
+      } else if (node.nodeType === Node.TEXT_NODE && node.textContent) {
+        const text = node.textContent;
+        if (text.trim() === '') return;
+  
+        const parentElement = node.parentElement;
+        let fontSizePt = 11;
+        let isBold = false;
+  
+        if (parentElement && parentElement instanceof HTMLElement) {
+          const computedStyle = window.getComputedStyle(parentElement);
+          fontSizePt = (parseFloat(computedStyle.fontSize) || 11) * PIXEL_TO_POINT;
+          isBold = parseInt(computedStyle.fontWeight) >= 700;
+        }
+  
+        doc.setFontSize(fontSizePt);
+        doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+  
+        const lines = doc.splitTextToSize(text, maxLineWidth);
+        const requiredHeight = lines.length * (fontSizePt * 1.15);
+        checkAndAddPage(requiredHeight);
+        doc.text(lines, margin, y);
+        y += requiredHeight;
+      } else if (node.nodeName === 'BR') {
+        y += (11 * PIXEL_TO_POINT) * 1.15;
+        checkAndAddPage((11 * PIXEL_TO_POINT) * 1.15);
+      }
     };
   
     for (const node of nodes) {
@@ -566,5 +565,3 @@ export function WorksheetGenerator() {
     </div>
   );
 }
-
-    
