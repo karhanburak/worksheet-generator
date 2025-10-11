@@ -208,7 +208,7 @@ export function WorksheetGenerator() {
     const contentNode = activeRef.current;
     const nodes = Array.from(contentNode.childNodes);
   
-    const processNode = async (node: Node, index: number) => {
+    const processNode = async (node: Node) => {
       if (node.nodeType === Node.ELEMENT_NODE) {
         const element = node as HTMLElement;
   
@@ -250,7 +250,7 @@ export function WorksheetGenerator() {
         } else {
           // Recursively process child nodes for other elements
           for (let i = 0; i < element.childNodes.length; i++) {
-            await processNode(element.childNodes[i], i);
+            await processNode(element.childNodes[i]);
           }
         }
       } else if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
@@ -287,38 +287,13 @@ export function WorksheetGenerator() {
         y += requiredHeight;
 
       } else if (node.nodeName === 'BR') {
-          // Check for multiple BRs to create larger gaps
-          let brCount = 1;
-          let nextSibling = node.nextSibling;
-          while(nextSibling && nextSibling.nodeName === 'BR') {
-            brCount++;
-            nextSibling = nextSibling.nextSibling;
-          }
-          
-          if(brCount >= 3) { // Section break
-            y += (11 * 1.15) * 2;
-          } else { // Regular line break or exercise break
-            y += (11 * 1.15);
-          }
-          
-          checkAndAddPage(y - (y - (11 * 1.15)));
+        y += (11 * 1.15);
+        checkAndAddPage(y - (y - (11 * 1.15)));
       }
     };
   
-    for (let i = 0; i < nodes.length; i++) {
-      await processNode(nodes[i], i);
-      // Skip next nodes if they were BRs processed in a sequence
-      if (nodes[i].nodeName === 'BR') {
-        let brCount = 0;
-        let currentNode = nodes[i];
-        while(currentNode && currentNode.nodeName === 'BR') {
-          brCount++;
-          currentNode = nodes[i + brCount];
-        }
-        if (brCount > 1) {
-          i += brCount - 1;
-        }
-      }
+    for (const node of nodes) {
+      await processNode(node);
     }
     
     const totalPages = doc.getNumberOfPages();
