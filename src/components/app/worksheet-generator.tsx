@@ -72,6 +72,7 @@ export function WorksheetGenerator() {
   const [state, formAction] = useActionState(generateWorksheetAction, initialState);
   const { toast } = useToast();
 
+  const [prompt, setPrompt] = useState('');
   const [worksheetContent, setWorksheetContent] = useState('');
   const [answerKeyContent, setAnswerKeyContent] = useState('');
   const [institutionName, setInstitutionName] = useState('');
@@ -463,7 +464,11 @@ export function WorksheetGenerator() {
                   placeholder="e.g., A plain text grammar worksheet about past simple tense."
                   className="min-h-[120px]"
                   required
+                  maxLength={1000}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
                 />
+                 <p className="text-sm text-muted-foreground text-right">{prompt.length} / 1000</p>
                 {state?.errors?.prompt && (
                   <p className="text-sm text-destructive">{state.errors.prompt}</p>
                 )}
