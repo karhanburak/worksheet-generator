@@ -287,8 +287,9 @@ export function WorksheetGenerator() {
         y += requiredHeight;
 
       } else if (node.nodeName === 'BR') {
-        y += (11 * 1.15);
-        checkAndAddPage(y - (y - (11 * 1.15)));
+        const defaultLineHeight = 11 * 1.15;
+        y += defaultLineHeight;
+        checkAndAddPage(defaultLineHeight);
       }
     };
   
@@ -592,3 +593,5 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
