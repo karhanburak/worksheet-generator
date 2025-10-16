@@ -248,27 +248,58 @@ export function WorksheetGenerator() {
           });
           y += 15; // Extra space after the block
         } else {
-          // Recursively process child nodes for other elements
-          for (let i = 0; i < element.childNodes.length; i++) {
-            await processNode(element.childNodes[i]);
-          }
+            let currentX = margin;
+            let lineNodes: Node[] = [];
+        
+            const renderLine = () => {
+                if (lineNodes.length > 0) {
+                    for (const lineNode of lineNodes) {
+                        if (lineNode.nodeType === Node.TEXT_NODE && lineNode.textContent) {
+                            const text = lineNode.textContent;
+                            const parentElement = lineNode.parentElement;
+                            let isBold = false;
+                            
+                            if (parentElement) {
+                                const computedStyle = window.getComputedStyle(parentElement);
+                                isBold = parseInt(computedStyle.fontWeight) >= 700 || parentElement.tagName === 'B' || parentElement.tagName === 'STRONG';
+                            }
+                            
+                            doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+                            doc.text(text, currentX, y);
+                            currentX += doc.getStringUnitWidth(text) * doc.getFontSize() / doc.internal.scaleFactor;
+                        }
+                    }
+                    y += (11 * 1.15); // Default line height
+                    currentX = margin;
+                    lineNodes = [];
+                }
+            };
+        
+            for (let i = 0; i < element.childNodes.length; i++) {
+                const child = element.childNodes[i];
+                if (child.nodeName === 'BR') {
+                    renderLine();
+                    checkAndAddPage(11 * 1.15);
+                } else {
+                    lineNodes.push(child);
+                }
+            }
+            renderLine(); // Render any remaining nodes
         }
       } else if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
         const text = node.textContent;
         const parentElement = node.parentElement;
         
         let isBold = false;
-        let fontSizePx = 11 / PIXEL_TO_POINT; // Default to 11pt in pixels
+        let fontSizePx = 11 / PIXEL_TO_POINT; 
 
         if (parentElement) {
           const computedStyle = window.getComputedStyle(parentElement);
           isBold = parseInt(computedStyle.fontWeight) >= 700;
           fontSizePx = parseFloat(computedStyle.fontSize);
 
-          // Handle nested bold tags
           if (parentElement.tagName === 'B' || parentElement.tagName === 'STRONG') {
             isBold = true;
-            // check the parent of the bold tag for font size
             if(parentElement.parentElement) {
               const parentStyle = window.getComputedStyle(parentElement.parentElement);
               fontSizePx = parseFloat(parentStyle.fontSize);
@@ -306,7 +337,6 @@ export function WorksheetGenerator() {
       doc.setFont('helvetica', 'normal');
       const textWidth = doc.getStringUnitWidth(pageNumberText) * doc.getFontSize() / doc.internal.scaleFactor;
       
-      // Don't draw page number if it's the last page and there's a footer
       if (i === totalPages && institutionName) {
         // continue
       } else {
@@ -315,7 +345,7 @@ export function WorksheetGenerator() {
     }
     
     if (institutionName) {
-      doc.setPage(totalPages); // Ensure we are on the last page
+      doc.setPage(totalPages);
       const footerY = pageHeight - margin;
       const currentYear = new Date().getFullYear();
       const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
@@ -593,5 +623,7 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
 
     
