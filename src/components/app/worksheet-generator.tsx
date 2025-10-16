@@ -251,7 +251,7 @@ export function WorksheetGenerator() {
             let currentX = margin;
             let lineNodes: Node[] = [];
         
-            const renderLine = () => {
+            const renderLine = (isEndOfBlock = false) => {
                 if (lineNodes.length > 0) {
                     for (const lineNode of lineNodes) {
                         if (lineNode.nodeType === Node.TEXT_NODE && lineNode.textContent) {
@@ -269,17 +269,19 @@ export function WorksheetGenerator() {
                             currentX += doc.getStringUnitWidth(text) * doc.getFontSize() / doc.internal.scaleFactor;
                         }
                     }
-                    y += (11 * 1.15); // Default line height
-                    currentX = margin;
-                    lineNodes = [];
+                }
+                if(lineNodes.length > 0 || isEndOfBlock){
+                  y += (11 * 1.15); // Default line height
+                  checkAndAddPage(11 * 1.15);
+                  currentX = margin;
+                  lineNodes = [];
                 }
             };
         
             for (let i = 0; i < element.childNodes.length; i++) {
                 const child = element.childNodes[i];
                 if (child.nodeName === 'BR') {
-                    renderLine();
-                    checkAndAddPage(11 * 1.15);
+                    renderLine(true);
                 } else {
                     lineNodes.push(child);
                 }
@@ -472,6 +474,8 @@ export function WorksheetGenerator() {
     let html = '';
     if (logoUrl) {
       html += `<div class="worksheet-logo-container"><img src="${logoUrl}" alt="School Logo" /></div>`;
+    }
+    if (logoUrl) {
       html += `<div class="worksheet-student-info">Full Name: ____________________<br>Date: ____________________</div>`;
     }
     html += content;
@@ -623,6 +627,8 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
 
     
 
