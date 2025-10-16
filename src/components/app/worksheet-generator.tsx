@@ -198,25 +198,40 @@ export function WorksheetGenerator() {
       unit: 'pt',
       format: 'a4',
     });
-  
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = pdf.internal.pageSize.getHeight();
+
+    const margin = 40;
+    const pdfWidth = pdf.internal.pageSize.getWidth() - margin * 2;
+    const pdfHeight = pdf.internal.pageSize.getHeight() - margin * 2;
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
     const ratio = canvasWidth / canvasHeight;
-    const widthInPdf = pdfWidth;
-    const heightInPdf = widthInPdf / ratio;
-  
-    let position = 0;
-    let remainingHeight = canvasHeight / (canvasWidth / widthInPdf);
-  
-    while (remainingHeight > 0) {
-      pdf.addImage(imgData, 'PNG', 0, -position, widthInPdf, heightInPdf);
-      remainingHeight -= pdfHeight;
-      position += pdfHeight;
-      if (remainingHeight > 0) {
-        pdf.addPage();
-      }
+    
+    let imgWidth = pdfWidth;
+    let imgHeight = imgWidth / ratio;
+
+    if (imgHeight > pdfHeight) {
+      imgHeight = pdfHeight;
+      imgWidth = imgHeight * ratio;
+    }
+
+    const totalPages = Math.ceil(canvasHeight / (canvas.width / imgWidth * pdfHeight / imgHeight));
+    const pageCanvasHeight = canvasHeight / totalPages;
+
+
+    for (let i = 0; i < totalPages; i++) {
+        if (i > 0) {
+            pdf.addPage();
+        }
+        const pageCanvas = document.createElement('canvas');
+        pageCanvas.width = canvasWidth;
+        pageCanvas.height = pageCanvasHeight;
+        const pageCtx = pageCanvas.getContext('2d');
+
+        if (pageCtx) {
+            pageCtx.drawImage(canvas, 0, i * pageCanvasHeight, canvasWidth, pageCanvasHeight, 0, 0, canvasWidth, pageCanvasHeight);
+            const pageImgData = pageCanvas.toDataURL('image/png');
+            pdf.addImage(pageImgData, 'PNG', margin, margin, imgWidth, imgHeight);
+        }
     }
   
     pdf.save(`${activeTab}.pdf`);
