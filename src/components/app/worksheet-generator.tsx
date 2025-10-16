@@ -205,49 +205,32 @@ export function WorksheetGenerator() {
         y = margin;
       }
     };
-  
-    const contentNode = activeRef.current;
-    
-    // Function to process and render a line of mixed-style text
-    const renderTextWithFormatting = (element: HTMLElement) => {
-        let currentX = margin;
+
+    const renderTextWithFormatting = (element: HTMLElement, startX: number) => {
+        let currentX = startX;
         const childNodes = Array.from(element.childNodes);
 
         for (const child of childNodes) {
             if (child.nodeType === Node.TEXT_NODE && child.textContent) {
                 const text = child.textContent;
-                const parentElement = child.parentElement;
-                
-                let isBold = false;
-                if (parentElement) {
-                    const tagName = parentElement.tagName.toUpperCase();
-                    isBold = tagName === 'B' || tagName === 'STRONG';
-                    // Check parent's parent if it's a simple text node inside another element
-                    if (!isBold && parentElement.parentElement) {
-                        const parentTagName = parentElement.parentElement.tagName.toUpperCase();
-                        isBold = parentTagName === 'B' || parentTagName === 'STRONG';
-                    }
-                }
-
-                doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+                doc.setFont('helvetica', 'normal');
                 doc.text(text, currentX, y);
                 currentX += doc.getStringUnitWidth(text) * doc.getFontSize() / doc.internal.scaleFactor;
             } else if (child.nodeType === Node.ELEMENT_NODE) {
                 const el = child as HTMLElement;
-                if (el.tagName.toUpperCase() === 'B' || el.tagName.toUpperCase() === 'STRONG') {
+                const tagName = el.tagName.toUpperCase();
+                
+                if (tagName === 'B' || tagName === 'STRONG') {
                     doc.setFont('helvetica', 'bold');
-                    const text = el.innerText;
+                    const text = el.innerText || el.textContent || '';
                     doc.text(text, currentX, y);
                     currentX += doc.getStringUnitWidth(text) * doc.getFontSize() / doc.internal.scaleFactor;
-                } else if (el.tagName.toUpperCase() === 'BR') {
-                    // This case is handled by the main loop, so we just continue
-                    continue;
                 }
             }
         }
+        return currentX;
     };
-    
-    // This function processes all child nodes of the main container
+  
     const processNodes = async (nodes: NodeListOf<ChildNode>) => {
       for (const node of Array.from(nodes)) {
         if (node.nodeType === Node.ELEMENT_NODE) {
@@ -272,40 +255,34 @@ export function WorksheetGenerator() {
             doc.addImage(imgData, 'PNG', xOffset, y, imgWidth, imgHeight);
             y += imgHeight + 10;
           } else if (element.classList.contains('worksheet-student-info')) {
-            const textLines = (element.innerText || '').split('\n');
-            const requiredHeight = textLines.length * defaultLineHeight + 15;
-            checkAndAddPage(requiredHeight);
-
-            doc.setFontSize(11);
-            doc.setFont('helvetica', 'normal');
-            
-            textLines.forEach((line: string) => {
-                const textWidth = doc.getStringUnitWidth(line) * doc.getFontSize() / doc.internal.scaleFactor;
-                const x = pageWidth - margin - textWidth;
-                doc.text(line, x, y);
-                y += defaultLineHeight;
-            });
-            y += 15;
+              const textLines = (element.innerText || '').split('\n');
+              checkAndAddPage(textLines.length * defaultLineHeight + 15);
+              doc.setFontSize(11);
+              doc.setFont('helvetica', 'normal');
+              
+              textLines.forEach((line: string) => {
+                  const textWidth = doc.getStringUnitWidth(line) * doc.getFontSize() / doc.internal.scaleFactor;
+                  doc.text(line, pageWidth - margin - textWidth, y);
+                  y += defaultLineHeight;
+              });
+              y += 15;
           } else if (tagName === 'BR') {
-             // A BR at the top level means a blank line
              checkAndAddPage(defaultLineHeight);
              y += defaultLineHeight;
-          } else {
-            // It's a container element like DIV, P, or the main content itself.
-            // Split its content by <br> to handle lines correctly.
+          } else if (element.hasChildNodes()) {
             const htmlLines = element.innerHTML.split(/<br\s*\/?>/i);
+            
             for(let i = 0; i < htmlLines.length; i++) {
                 const lineHtml = htmlLines[i];
-                if (lineHtml.trim() === '' && i < htmlLines.length) {
-                    // This is a blank line
+                if (lineHtml.trim() === '') {
                     checkAndAddPage(defaultLineHeight);
                     y += defaultLineHeight;
                 } else {
                     const tempDiv = document.createElement('div');
                     tempDiv.innerHTML = lineHtml;
                     checkAndAddPage(defaultLineHeight);
-                    renderTextWithFormatting(tempDiv);
-                    y += defaultLineHeight; // Move to the next line after rendering
+                    renderTextWithFormatting(tempDiv, margin);
+                    y += defaultLineHeight; 
                 }
             }
           }
@@ -313,7 +290,7 @@ export function WorksheetGenerator() {
       }
     };
   
-    await processNodes(contentNode.childNodes);
+    await processNodes(activeRef.current.childNodes);
     
     const totalPages = doc.getNumberOfPages();
 
@@ -329,7 +306,7 @@ export function WorksheetGenerator() {
     
     if (institutionName) {
         doc.setPage(totalPages);
-        const footerY = pageHeight - margin - 10; // Position footer slightly higher
+        const footerY = pageHeight - margin - 10;
         const currentYear = new Date().getFullYear();
         const footerLine1 = `© ${currentYear} ${institutionName}. All rights reserved.`;
         const footerLine2 = 'This worksheet is intended for educational use only. Unauthorized duplication is prohibited.';
@@ -340,7 +317,6 @@ export function WorksheetGenerator() {
         const textWidth1 = doc.getStringUnitWidth(footerLine1) * doc.getFontSize() / doc.internal.scaleFactor;
         const textWidth2 = doc.getStringUnitWidth(footerLine2) * doc.getFontSize() / doc.internal.scaleFactor;
       
-        // Clear the page number area before drawing the footer if they overlap
         if (footerY < pageHeight - margin / 2 + 10) {
            doc.rect((pageWidth/2) - 20, pageHeight - margin/2 - 8, 40, 10, 'F');
         }
