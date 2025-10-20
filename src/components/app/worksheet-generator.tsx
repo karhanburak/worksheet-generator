@@ -99,12 +99,17 @@ export function WorksheetGenerator() {
     }
     
     const formatContent = (content: string) => {
-      // Split content into lines
-      const lines = content.split('\n');
+      if (!content) return '';
       // The first line is the main title
+      const lines = content.split('\n');
       const mainTitle = lines.length > 0 ? `<div class="main-title">${lines[0]}</div>` : '';
+    
       // Process the rest of the lines
       const restOfContent = lines.slice(1).map(line => {
+        // Check if the line is a section title (all caps)
+        if (line.trim() === line.trim().toUpperCase() && line.trim() !== '') {
+          return `<div class="section-title">${line}</div>`;
+        }
         // Check if the line is an exercise instruction (e.g., "A. Choose the correct answer.")
         if (/^[A-Z]\.\s/.test(line)) {
           return `<div class="exercise-instruction">${line}</div>`;
@@ -195,58 +200,51 @@ export function WorksheetGenerator() {
   const handleExportPDF = async () => {
     const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
     if (!activeRef.current) return;
-  
+
     const canvas = await html2canvas(activeRef.current, {
-      scale: 2, // Increase resolution
-      useCORS: true,
-      logging: false,
+        scale: 2, // Increase resolution for better quality
+        useCORS: true,
     });
-  
+
     const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'pt',
-      format: 'a4',
+        orientation: 'portrait',
+        unit: 'pt',
+        format: 'a4',
     });
 
     const margin = 40;
     const pdfWidth = pdf.internal.pageSize.getWidth() - margin * 2;
     const pdfHeight = pdf.internal.pageSize.getHeight() - margin * 2;
+
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
+
     const ratio = canvasWidth / canvasHeight;
-    
     let imgWidth = pdfWidth;
     let imgHeight = imgWidth / ratio;
-
+    
+    // if the image height is bigger than the page height, we need to scale it down.
     if (imgHeight > pdfHeight) {
-      imgHeight = pdfHeight;
-      imgWidth = imgHeight * ratio;
+        imgHeight = pdfHeight;
+        imgWidth = imgHeight * ratio;
     }
 
-    const totalPages = Math.ceil(canvasHeight / (canvas.width * (pdfHeight / imgHeight) / canvasWidth));
+    // This is the height of the image on the PDF page.
+    const pageImageHeight = pdf.internal.pageSize.getWidth() / ratio; 
+    // This is the height of the original canvas that corresponds to one PDF page.
+    const sourcePageHeight = canvas.width * (pdfHeight / pdfWidth);
+
+    const totalPages = Math.ceil(canvasHeight / sourcePageHeight);
 
     for (let i = 0; i < totalPages; i++) {
         if (i > 0) {
             pdf.addPage();
         }
-        const pageCanvas = document.createElement('canvas');
-        const pageCanvasHeight = canvas.width * pdfHeight / imgWidth;
-        pageCanvas.width = canvasWidth;
-        pageCanvas.height = pageCanvasHeight;
-
-        const pageCtx = pageCanvas.getContext('2d');
-
-        if (pageCtx) {
-            pageCtx.drawImage(canvas, 0, i * pageCanvasHeight, canvasWidth, pageCanvasHeight, 0, 0, canvasWidth, pageCanvasHeight);
-            const pageImgData = pageCanvas.toDataURL('image/png');
-            
-            const contentWidth = pdfWidth;
-            const contentHeight = contentWidth / (pageCanvas.width / pageCanvas.height);
-            
-            pdf.addImage(pageImgData, 'PNG', margin, margin, contentWidth, contentHeight);
-        }
+        
+        const yOffset = -i * sourcePageHeight;
+        pdf.addImage(canvas, 'PNG', margin, margin, imgWidth, imgHeight, undefined, 'FAST', 0, yOffset);
     }
-  
+
     pdf.save(`${activeTab}.pdf`);
   };
 
@@ -361,6 +359,9 @@ export function WorksheetGenerator() {
     }
     html += `<div class="worksheet-student-info">Full Name: ____________________<br>Date: ____________________</div>`;
     html += content;
+    if (institutionName) {
+      html += `<div class="worksheet-footer"><p>© ${new Date().getFullYear()} ${institutionName}. All rights reserved.</p><p>This worksheet is intended for educational use only. Unauthorized duplication is prohibited.</p></div>`;
+    }
     return html;
   }
 
@@ -509,3 +510,5 @@ export function WorksheetGenerator() {
     </div>
   );
 }
+
+    
