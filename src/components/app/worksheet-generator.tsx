@@ -99,11 +99,21 @@ export function WorksheetGenerator() {
     }
     
     const formatContent = (content: string) => {
-      // First, replace **text** with <b>text</b>
-      let formatted = content.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-      // Then, replace newline characters with <br />
-      formatted = formatted.replace(/\n/g, '<br />');
-      return formatted;
+      // Split content into lines
+      const lines = content.split('\n');
+      // The first line is the main title
+      const mainTitle = lines.length > 0 ? `<div class="main-title">${lines[0]}</div>` : '';
+      // Process the rest of the lines
+      const restOfContent = lines.slice(1).map(line => {
+        // Check if the line is an exercise instruction (e.g., "A. Choose the correct answer.")
+        if (/^[A-Z]\.\s/.test(line)) {
+          return `<div class="exercise-instruction">${line}</div>`;
+        }
+        // Keep other lines as they are, wrapped in divs to preserve line breaks
+        return `<div>${line || '<br>'}</div>`;
+      }).join('');
+    
+      return mainTitle + restOfContent;
     };
 
     let finalWorksheetContent = state?.worksheet ? formatContent(state.worksheet) : '';
@@ -192,7 +202,6 @@ export function WorksheetGenerator() {
       logging: false,
     });
   
-    const imgData = canvas.toDataURL('image/png');
     const pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'pt',
@@ -214,23 +223,27 @@ export function WorksheetGenerator() {
       imgWidth = imgHeight * ratio;
     }
 
-    const totalPages = Math.ceil(canvasHeight / (canvas.width / imgWidth * pdfHeight / imgHeight));
-    const pageCanvasHeight = canvasHeight / totalPages;
-
+    const totalPages = Math.ceil(canvasHeight / (canvas.width * (pdfHeight / imgHeight) / canvasWidth));
 
     for (let i = 0; i < totalPages; i++) {
         if (i > 0) {
             pdf.addPage();
         }
         const pageCanvas = document.createElement('canvas');
+        const pageCanvasHeight = canvas.width * pdfHeight / imgWidth;
         pageCanvas.width = canvasWidth;
         pageCanvas.height = pageCanvasHeight;
+
         const pageCtx = pageCanvas.getContext('2d');
 
         if (pageCtx) {
             pageCtx.drawImage(canvas, 0, i * pageCanvasHeight, canvasWidth, pageCanvasHeight, 0, 0, canvasWidth, pageCanvasHeight);
             const pageImgData = pageCanvas.toDataURL('image/png');
-            pdf.addImage(pageImgData, 'PNG', margin, margin, imgWidth, imgHeight);
+            
+            const contentWidth = pdfWidth;
+            const contentHeight = contentWidth / (pageCanvas.width / pageCanvas.height);
+            
+            pdf.addImage(pageImgData, 'PNG', margin, margin, contentWidth, contentHeight);
         }
     }
   
@@ -246,7 +259,7 @@ export function WorksheetGenerator() {
         contentToExport += `<div style="text-align: center; font-size: 8pt;"><p>© ${new Date().getFullYear()} ${institutionName}. All rights reserved.</p><p>This worksheet is intended for educational use only. Unauthorized duplication is prohibited.</p></div>`;
       }
 
-      const htmlContent = `<html><body>${contentToExport}</body></html>`;
+      const htmlContent = `<html><head><style>.main-title { font-size: 16pt; margin-bottom: 20px; } .exercise-instruction { font-weight: bold; } body { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; }</style></head><body>${contentToExport}</body></html>`;
       const fileBuffer = await exportToDocx(htmlContent);
       const blob = new Blob([fileBuffer], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

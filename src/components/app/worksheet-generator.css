@@ -13,19 +13,21 @@
 
 .worksheet-content {
     flex-grow: 1;
-    white-space: pre-wrap;
+}
+
+.worksheet-content .main-title {
+    font-size: 16pt;
+    margin-bottom: 20px;
+}
+
+.worksheet-content .exercise-instruction {
+    font-weight: bold;
 }
 
 .worksheet-editor img {
     display: block;
     resize: both;
     overflow: auto;
-}
-
-.worksheet-editor b,
-.worksheet-editor strong {
-    font-weight: bold;
-    page-break-inside: avoid;
 }
 
 .worksheet-logo-container {
