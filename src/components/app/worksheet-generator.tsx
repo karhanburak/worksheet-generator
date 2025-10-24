@@ -100,21 +100,16 @@ export function WorksheetGenerator() {
     
     const formatContent = (content: string) => {
       if (!content) return '';
-      // The first line is the main title
       const lines = content.split('\n');
       const mainTitle = lines.length > 0 ? `<div class="main-title">${lines[0]}</div>` : '';
     
-      // Process the rest of the lines
       const restOfContent = lines.slice(1).map(line => {
-        // Check if the line is a section title (all caps)
         if (line.trim() === line.trim().toUpperCase() && line.trim() !== '') {
           return `<div class="section-title">${line}</div>`;
         }
-        // Check if the line is an exercise instruction (e.g., "A. Choose the correct answer.")
         if (/^[A-Z]\.\s/.test(line)) {
           return `<div class="exercise-instruction">${line}</div>`;
         }
-        // Keep other lines as they are, wrapped in divs to preserve line breaks
         return `<div>${line || '<br>'}</div>`;
       }).join('');
     
@@ -198,53 +193,85 @@ export function WorksheetGenerator() {
   };
 
   const handleExportPDF = async () => {
-    const activeRef = activeTab === 'worksheet' ? worksheetRef : answerKeyRef;
-    if (!activeRef.current) return;
+    const input = activeTab === 'worksheet' ? worksheetRef.current : answerKeyRef.current;
+    if (!input) return;
 
-    const canvas = await html2canvas(activeRef.current, {
-        scale: 2, // Increase resolution for better quality
-        useCORS: true,
-    });
-
-    const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'pt',
-        format: 'a4',
-    });
-
+    // --- 1. SETUP PDF & MARGINS ---
+    const pdf = new jsPDF('p', 'pt', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
     const margin = 40;
-    const pdfWidth = pdf.internal.pageSize.getWidth() - margin * 2;
-    const pdfHeight = pdf.internal.pageSize.getHeight() - margin * 2;
 
+    // --- 2. PREPARE FOR CAPTURE ---
+    const originalStyle = {
+      width: input.style.width,
+      padding: input.style.padding,
+      boxSizing: input.style.boxSizing
+    };
+    
+    // Set styles to create a full-width container with padding for margins
+    input.style.boxSizing = 'border-box';
+    input.style.width = `${pdfWidth}pt`;
+    input.style.padding = `${margin}pt`;
+
+    // --- 3. CAPTURE WITH HTML2CANVAS ---
+    const canvas = await html2canvas(input, {
+      scale: 2,
+      useCORS: true,
+      width: input.scrollWidth,
+      height: input.scrollHeight,
+      windowWidth: input.scrollWidth,
+      windowHeight: input.scrollHeight,
+    });
+    
+    // --- 4. RESTORE ORIGINAL STYLES ---
+    input.style.width = originalStyle.width;
+    input.style.padding = originalStyle.padding;
+    input.style.boxSizing = originalStyle.boxSizing;
+
+    // --- 5. SLICE & ADD TO PDF ---
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
-
-    const ratio = canvasWidth / canvasHeight;
-    let imgWidth = pdfWidth;
-    let imgHeight = imgWidth / ratio;
+    const scaleFactor = pdfWidth / canvasWidth;
+    const pageHeightOnCanvas = pdfHeight / scaleFactor;
     
-    // if the image height is bigger than the page height, we need to scale it down.
-    if (imgHeight > pdfHeight) {
-        imgHeight = pdfHeight;
-        imgWidth = imgHeight * ratio;
-    }
+    let yPositionOnCanvas = 0;
+    let pageCount = 0;
+    while (yPositionOnCanvas < canvasHeight) {
+      pageCount++;
+      if (pageCount > 1) {
+        pdf.addPage();
+      }
+      const sliceHeight = Math.min(pageHeightOnCanvas, canvasHeight - yPositionOnCanvas);
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = canvasWidth;
+      pageCanvas.height = sliceHeight;
+      const pageCtx = pageCanvas.getContext('2d');
 
-    // This is the height of the image on the PDF page.
-    const pageImageHeight = pdf.internal.pageSize.getWidth() / ratio; 
-    // This is the height of the original canvas that corresponds to one PDF page.
-    const sourcePageHeight = canvas.width * (pdfHeight / pdfWidth);
-
-    const totalPages = Math.ceil(canvasHeight / sourcePageHeight);
-
-    for (let i = 0; i < totalPages; i++) {
-        if (i > 0) {
-            pdf.addPage();
-        }
+      if (pageCtx) {
+        // Copy the slice from the master canvas
+        pageCtx.drawImage(canvas, 0, yPositionOnCanvas, canvasWidth, sliceHeight, 0, 0, canvasWidth, sliceHeight);
         
-        const yOffset = -i * sourcePageHeight;
-        pdf.addImage(canvas, 'PNG', margin, margin, imgWidth, imgHeight, undefined, 'FAST', 0, yOffset);
+        // Add the slice as a full-page image. The margins are baked in.
+        pdf.addImage(pageCanvas, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      }
+      yPositionOnCanvas += pageHeightOnCanvas;
     }
 
+    // --- 6. ADD PAGE NUMBERS ---
+    const totalPages = pdf.internal.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      pdf.setPage(i);
+      pdf.setFontSize(9);
+      pdf.setTextColor('#888888');
+      const pageNumText = `Page ${i} of ${totalPages}`;
+      const textWidth = pdf.getStringUnitWidth(pageNumText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+      const x = (pdfWidth - textWidth) / 2; // Centered
+      const y = pdfHeight - (margin / 2);   // Positioned within the bottom margin area
+      pdf.text(pageNumText, x, y);
+    }
+
+    // --- 7. SAVE ---
     pdf.save(`${activeTab}.pdf`);
   };
 
@@ -428,8 +455,7 @@ export function WorksheetGenerator() {
                           if (logoInputRef.current) {
                             logoInputRef.current.value = '';
                           }
-                        }}
-                      >
+                        }}>
                         Remove
                       </Button>
                     </div>
@@ -510,5 +536,3 @@ export function WorksheetGenerator() {
     </div>
   );
 }
-
-    
