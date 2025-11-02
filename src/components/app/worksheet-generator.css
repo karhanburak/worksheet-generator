@@ -1,31 +1,62 @@
-/* src/components/app/worksheet-generator.css */
-.worksheet-editor {
+/* The grey "desk" area that holds the entire editor */
+.worksheet-editor-container {
+    background-color: #f0f2f5;
+    padding: 4rem 2rem;
+    min-height: 80vh;
+    border: 1px solid #dee2e6;
+    border-top: none;
+    border-radius: 0 0 0.5rem 0.5rem;
+    overflow-y: auto;
+}
+
+/* A single "paper" element that holds the content */
+.worksheet-page {
+    background-color: white;
+    width: 21cm;
+    height: 29.7cm;
+    margin: 0 auto 2rem auto; /* Center pages and provide a gap */
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1), 0 6px 20px rgba(0,0,0,0.1);
+    position: relative;
+    padding: 1.5cm;
+}
+
+/* The actual editable content area within a page */
+.worksheet-content-host {
+    height: 100%;
+    outline: none;
     font-family: Helvetica, Arial, sans-serif;
     line-height: 1.6;
-    padding: 20px 40px;
-    background-color: white;
-    border: none;
     font-size: 11pt;
-    min-height: 257mm; /* A4 height - margins */
-    display: flex;
-    flex-direction: column;
+    color: #000;
 }
 
-.worksheet-content {
-    flex-grow: 1;
+/* The page number displayed at the bottom of each visual page */
+.page-background-number {
+    position: absolute;
+    bottom: 0.75cm;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #333;
+    font-size: 10pt;
+    font-family: Helvetica, Arial, sans-serif;
 }
 
-.worksheet-content .main-title {
+/* --- General Content Styling (titles, images, etc.) --- */
+
+.main-title {
     font-size: 16pt;
     margin-bottom: 20px;
 }
 
-.worksheet-content .exercise-instruction {
+.exercise-instruction {
     font-weight: bold;
 }
 
-.worksheet-editor img {
+img {
     display: block;
+    max-width: 100%;
+    height: auto;
     resize: both;
     overflow: auto;
 }
@@ -44,6 +75,7 @@
 .worksheet-footer {
     text-align: center;
     font-size: 8pt;
-    margin-top: auto;
-    padding-bottom: 15mm;
+    color: #6c757d;
+    padding-top: 1cm;
+    /* This is part of the editable content, so it will flow naturally */
 }

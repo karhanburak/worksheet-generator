@@ -6,7 +6,7 @@ config();
 
 export const ai = genkit({
   plugins: [googleAI()],
-  model: 'googleai/gemini-2.5-flash',
+  model: 'googleai/gemini-2.5-pro',
   // Default safety settings to allow for more flexible content generation.
   // This can be overridden in individual flows if needed.
   // Refer to https://ai.google.dev/gemini-api/docs/safety-settings for details.
